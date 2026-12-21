@@ -22,3 +22,7 @@
 
 ## After the review
 Finding 9 of rv1 (Poisson semigroup compiled in `scratch/rv1/B.lean` of the main checkout; measurability of `p` with `aemeasurable_of_tendsto_metrizable_ae`; harmonicity of `P[p]` with `TauCeti.harmonicOnNhd_upperHalfPlanePoissonIntegral`).
+
+## Implementation notes
+* `AEMeasurable p` and `0 ≤ p` follow from `p = |g*|` a.e. (vertical approach lies in the cone of aperture 1).
+* σ-finiteness of the representing measure (for Tonelli) is a private lemma.

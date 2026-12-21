@@ -15,3 +15,9 @@
 
 ## After the review
 Read the findings for this module in `reviews/rv2_M07_M10.md`: corrected lemma names, compiled shortcuts, details of the steps.
+
+## Implementation notes
+* Integrability of `log p`: `1/(1+t²) ≤ p/A ≤ 1`, and `log (1+t²) ≤ 4 (1+t²)^(1/4)`.
+* Monotonicity: `p(t)/A = sin(2s)/(2s)`, `s = arctan t`; `sin x / x` decreases by concavity of `sin` on `[0, π]`.
+* `integral_log`: first `∫_ℝ = 2 ∫_0^∞` (`integral_comp_abs`), then `t = tan s` on `(0, π/2)`.
+* `g₀ = O` (no division), and the Riemann sum without substitution (rv2, F6, F7).
