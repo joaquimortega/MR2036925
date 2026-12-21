@@ -10,3 +10,6 @@
   `k ↦ k c_HJ` is continuous, take `k → k₀` in `T` (or `ENNReal.sInf_mul`-type lemma).
 * **tsum_apply_exp_mul_I_le**. For `x ∈ [k,k+1]`: `q^k u(i q^k) ≤ e^{x/γ} u(i e^{x/γ})` (`mul_apply_mul_I_le`), so `u(iq^k) ≤ q u(i e^{x/γ})`. Integrate over `[k,k+1]` and sum: `∑ ≤ q ∫_0^∞ u(i e^{x/γ}) dx = qγ J(u)`, substitution `y = e^{x/γ}`.
 * **isLeast_extremal_problem**. Membership: `g₀`, `lintegral_extremalMajorant`. Lower bound: `(g,u)` admissible, for all `γ > 0`: `sinh E ≤ M ≤ e (∑ u(i q^k))/b ≤ e q γ J cosh E/(2πγ)`, so `J ≥ (2π/e) tanh E · e^{-1/γ}`; `γ → ∞`.
+
+## After the review
+Read the findings for this module in `reviews/rv2_M07_M10.md`: corrected lemma names, compiled shortcuts, details of the steps.

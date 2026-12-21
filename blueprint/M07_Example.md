@@ -16,3 +16,6 @@
 * **jonesConstOf_geomSeq, havinJonesConst_geomSeq**. `im z_j ≤ im z_n ⇔ j ≤ n`; `{j // j ≤ n} ≃ ℕ`, `j ↦ (n - j).toNat`; `toI z_j z_n = q^{n-j} i`. The inner sum does not depend on `n` (then `ciSup_const`/`iSup_const`). `ENNReal.tsum_mul_right` for the constant `1/b`.
   For `c_HJ`: with `r = q^{-(n-j)}`, `4 y_j(y_j+y_n)/(y_j+y_n)² = 4 y_j/(y_j+y_n) = 4/(q^{n-j}+1)`.
 * **tsum_four_div_exp_add_one**. `h(x) = 4/(e^{x/γ}+1)` is antitone, `∫_0^∞ h = 4γ log 2` (primitive `-4γ log(1+e^{-x/γ})`), `h(0) = 2`. `∫_k^{k+1} h ≤ h(k)` and `h(k+1) ≤ ∫_k^{k+1} h`.
+
+## After the review
+Read the findings for this module in `reviews/rv2_M07_M10.md`: corrected lemma names, compiled shortcuts, details of the steps.

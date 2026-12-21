@@ -12,3 +12,6 @@
 * **lintegral_extremalMajorant**. `u₀(iy)/y = (1/π)∫ p(t)/(y²+t²) dt`. Tonelli; `∫_1^∞ dy/(y²+t²) = arctan(t)/t` for `t ≠ 0` (primitive `arctan(y/t)/t`, and `π/2 - arctan(1/t) = arctan t` for `t > 0`). So the value is
   `(1/π)∫ p(t) arctan(t)/t dt = (A/π)∫ dt/(1+t²) = A`.
 * **tsum_extremalMajorant_le**. Term `k = 0`: ≤ A. For `k ≥ 1`, antitone: `u₀(i q^k) ≤ ∫_{k-1}^k u₀(i e^{x/γ}) dx`; `∑_{k≥1} ≤ ∫_0^∞ u₀(i e^{x/γ}) dx = γ ∫_1^∞ u₀(iy) dy/y = γA`.
+
+## After the review
+Read the findings for this module in `reviews/rv2_M07_M10.md`: corrected lemma names, compiled shortcuts, details of the steps.

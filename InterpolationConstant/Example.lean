@@ -40,7 +40,7 @@ theorem im_mul_norm_deriv_sinLog {γ : ℝ} (hγ : 0 < γ) (k : ℤ) :
   sorry
 
 /-- `|B_k(z_k)|` does not depend on `k`. -/
-theorem blaschkeAt_geomSeq {γ : ℝ} (hγ : 0 < γ) (k : ℤ) :
+theorem blaschkeAt_geomSeq (γ : ℝ) (k : ℤ) :
     blaschkeAt (geomSeq γ) k (geomSeq γ k) = blaschkeAt (geomSeq γ) 0 (geomSeq γ 0) := by
   sorry
 
@@ -51,7 +51,7 @@ theorem div_cosh_le_blaschkeAt_geomSeq {γ : ℝ} (hγ : 0 < γ) :
 
 /-- Averaging: a problem with data `(-1)^k` on `Z_γ` that has a solution bounded by `C` has one that
 is antiperiodic and real on the imaginary axis. -/
-theorem exists_antiperiodic {γ C : ℝ} (hγ : 0 < γ) {f : ℂ → ℂ}
+theorem exists_antiperiodic {γ C : ℝ} {f : ℂ → ℂ}
     (hf : DifferentiableOn ℂ f upperHalfPlaneSet) (hC : ∀ z ∈ upperHalfPlaneSet, ‖f z‖ ≤ C)
     (hfZ : ∀ k : ℤ, f (geomSeq γ k) = (-1) ^ k) :
     ∃ φ : ℂ → ℂ, DifferentiableOn ℂ φ upperHalfPlaneSet ∧

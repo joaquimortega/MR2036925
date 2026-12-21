@@ -36,7 +36,7 @@ def rowSeq (ε : ℝ) (k : ℤ) : ℂ := (ε * k : ℝ) + I
 
 theorem isSequence_rowSeq {ε : ℝ} (hε : 0 < ε) : IsSequence (rowSeq ε) := by sorry
 
-theorem blaschkeAt_rowSeq {ε : ℝ} (hε : 0 < ε) (k : ℤ) :
+theorem blaschkeAt_rowSeq (ε : ℝ) (k : ℤ) :
     blaschkeAt (rowSeq ε) k (rowSeq ε k) = blaschkeAt (rowSeq ε) 0 (rowSeq ε 0) := by
   sorry
 
@@ -44,7 +44,7 @@ theorem blaschkeAt_rowSeq_pos {ε : ℝ} (hε : 0 < ε) :
     0 < blaschkeAt (rowSeq ε) 0 (rowSeq ε 0) := by
   sorry
 
-theorem jonesConstOf_rowSeq {ε : ℝ} (hε : 0 < ε) (u : ℂ → ℝ) :
+theorem jonesConstOf_rowSeq (ε : ℝ) (u : ℂ → ℝ) :
     jonesConstOf (rowSeq ε) u = (∑' k : ℤ, ENNReal.ofReal (u (rowSeq ε k))) /
       ENNReal.ofReal (blaschkeAt (rowSeq ε) 0 (rowSeq ε 0)) := by
   sorry
