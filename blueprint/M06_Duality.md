@@ -14,7 +14,13 @@
   So `∑_j t_j ≤ 1 + 2 log (1/δ)`.
 * **interpConst_le_log**: `M ≤ e c_HJ ≤ 2e c_H` and the previous bound.
 * **isInterpolating_iff_carlesonDelta_pos**. Empty `ι`: `δ = ∞ > 0` and the problem is trivial. Otherwise `interpConst_lt_top_iff`, `δ⁻¹ ≤ c_H ≤ M < ∞` gives `δ ≠ 0`; conversely `interpConst_le_log`.
-* **one_point**. `b = 1` (empty product). `c_H = 4y²/(4y²) = 1`; `c_HJ = 4y·2y/(4y²) = 2`. `M ≤ 1` by constants; `M ≥ c_H = 1`. `c_J ≤ 1` with `g = 1`, `u = 1`; `c_J ≥ 1` as `u(i) ≥ |g(i)| = 1`.
+* **characteristics_of_unique**. `b = 1` (empty product). `c_H = 4y²/(4y²) = 1`; `c_HJ = 4y·2y/(4y²) = 2`. `M ≤ 1` by constants; `M ≥ c_H = 1`. `c_J ≤ 1` with `g = 1`, `u = 1`; `c_J ≥ 1` as `u(i) ≥ |g(i)| = 1`.
 
 ## After the review
 Findings 10–12 of rv1 correct the proof of `norm_sum_div_blaschke_le` (explicit `g_j = B/(z-a_j)`, dilates `f(rz)` on `|z| = 1`) and the signs in `sum_div_prod_pdist_le_interpConst`: follow them. `ψ = ofDisc (Z k)` from M01.
+
+## Implementation notes
+* `norm_sum_div_blaschke_le`: dilation `f(tz)` and limit `t → 1`. For `f` holomorphic near the closed disc
+  (`norm_sum_div_blaschke_le_aux`), `f = hB + ∑ r_j g_j` is the lemma `exists_eq_mul_add_sum` (interpolation at simple zeros), and the
+  integral over `|z| = 1` is `norm_sum_le_of_eqOn_sphere`. `|B| = 1` on the circle: `TauCeti.norm_blaschkeFactor_eq_one`.
+* The invariance of the pseudohyperbolic distance under the Cayley transform is `norm_sub_div_one_sub_conj_mul`.

@@ -7,12 +7,15 @@ module
 
 public import InterpolationConstant.Majorant
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Outer.Basic
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Covariance
 
 /-!
 # The extremal function `g₀`
 
 `g₀` is the outer function with `|g₀(t)| = (2π/e) t / ((1 + t²) arctan t)` on the real line, up to a
-unimodular constant. It is the function `(2i / (z + i))² ψ(z) / ψ(i)` of the paper.
+unimodular constant. It is the function `(2i / (z + i))² ψ(z) / ψ(i)` of the paper. We compute the
+integral `∫₁^∞ u₀(iy) dy / y = 2π/e` of the least harmonic majorant `u₀` of `|g₀|` and bound the
+corresponding Riemann sums.
 -/
 
 @[expose] public noncomputable section
@@ -27,9 +30,6 @@ namespace CI
 def extremalModulus (t : ℝ) : ℝ :=
   2 * Real.pi / Real.exp 1 * if t = 0 then 1 else t / ((1 + t ^ 2) * Real.arctan t)
 
-theorem extremalModulus_zero : extremalModulus 0 = 2 * Real.pi / Real.exp 1 := by
-  simp [extremalModulus]
-
 private theorem extremalModulus_of_ne {t : ℝ} (ht : t ≠ 0) :
     extremalModulus t = 2 * Real.pi / Real.exp 1 * (t / ((1 + t ^ 2) * Real.arctan t)) := by
   simp [extremalModulus, ht]
@@ -40,91 +40,60 @@ private theorem extremalModulus_abs (t : ℝ) : extremalModulus |t| = extremalMo
   rw [h]
   simp [extremalModulus, Real.arctan_neg, neg_div_neg_eq]
 
-private theorem div_one_add_sq_le_arctan {t : ℝ} (ht : 0 ≤ t) :
-    t / (1 + t ^ 2) ≤ Real.arctan t := by
-  have hd : ∀ x : ℝ, HasDerivAt (fun x ↦ Real.arctan x - x / (1 + x ^ 2))
-      (2 * x ^ 2 / (1 + x ^ 2) ^ 2) x := fun x ↦ by
-    have h0 : 1 + x ^ 2 ≠ 0 := by positivity
-    have := (Real.hasDerivAt_arctan x).sub
-      ((hasDerivAt_id x).div ((hasDerivAt_pow 2 x).const_add 1) h0)
-    refine this.congr_deriv ?_
-    simp only [id]
-    field_simp
-    ring
-  have hm := monotone_of_hasDerivAt_nonneg hd fun x ↦ by
-    simp only [Pi.zero_apply]
-    positivity
-  simpa using hm ht
+/-- `p(t) = (2π/e) sinc (2 arctan t)`. -/
+private theorem extremalModulus_eq_sinc (t : ℝ) :
+    extremalModulus t = 2 * Real.pi / Real.exp 1 * Real.sinc (2 * Real.arctan t) := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp [extremalModulus]
+  have h1 : √(1 + t ^ 2) ^ 2 = 1 + t ^ 2 := Real.sq_sqrt (by positivity)
+  have h2 : Real.arctan t ≠ 0 := by simpa using ht
+  have h3 : √(1 + t ^ 2) ≠ 0 := by positivity
+  rw [extremalModulus_of_ne ht, Real.sinc_of_ne_zero (mul_ne_zero two_ne_zero h2),
+    Real.sin_two_mul, Real.sin_arctan, Real.cos_arctan]
+  field_simp
+  rw [h1]
 
-private theorem arctan_le_self {t : ℝ} (ht : 0 ≤ t) : Real.arctan t ≤ t := by
-  have h := Real.le_tan (Real.arctan_nonneg.2 ht) (Real.arctan_lt_pi_div_two t)
-  rwa [Real.tan_arctan] at h
-
-private theorem sin_div_antitone {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) (hb : b ≤ Real.pi) :
-    Real.sin b / b ≤ Real.sin a / a := by
-  have hb0 : 0 < b := ha.trans_le hab
-  have hbm : b ∈ Icc 0 Real.pi := ⟨hb0.le, hb⟩
-  have h0m : (0 : ℝ) ∈ Icc 0 Real.pi := ⟨le_rfl, Real.pi_pos.le⟩
-  have h := strictConcaveOn_sin_Icc.concaveOn.2 hbm h0m (div_pos ha hb0).le
+/-- `sin x / x` decreases on `[0, π]`, by the concavity of the sine. -/
+private theorem antitoneOn_sinc : AntitoneOn Real.sinc (Icc 0 Real.pi) := by
+  intro a ha b hb hab
+  rcases ha.1.eq_or_lt with rfl | ha0
+  · exact (Real.sinc_le_one b).trans_eq Real.sinc_zero.symm
+  have hb0 : 0 < b := ha0.trans_le hab
+  have h := strictConcaveOn_sin_Icc.concaveOn.2 hb ⟨le_rfl, Real.pi_pos.le⟩ (div_pos ha0 hb0).le
     (sub_nonneg.2 ((div_le_one hb0).2 hab)) (add_sub_cancel (a / b) 1)
   simp only [smul_eq_mul, Real.sin_zero, mul_zero, add_zero, div_mul_cancel₀ _ hb0.ne'] at h
-  rw [le_div_iff₀ ha]
+  rw [Real.sinc_of_ne_zero ha0.ne', Real.sinc_of_ne_zero hb0.ne', le_div_iff₀ ha0]
   exact le_of_eq_of_le (by ring) h
 
-private theorem extremalModulus_le_of_pos {t : ℝ} (ht : 0 < t) :
-    extremalModulus t ≤ 2 * Real.pi / Real.exp 1 := by
-  rw [extremalModulus_of_ne ht.ne']
-  refine mul_le_of_le_one_right (by positivity) ?_
-  rw [div_le_one (mul_pos (by positivity) (Real.arctan_pos.2 ht)), mul_comm,
-    ← div_le_iff₀ (by positivity)]
-  exact div_one_add_sq_le_arctan ht.le
-
+/-- The boundary modulus `p` is positive. -/
 theorem extremalModulus_pos (t : ℝ) : 0 < extremalModulus t := by
-  refine mul_pos (by positivity) ?_
-  split_ifs with ht
-  · exact one_pos
-  rcases lt_or_gt_of_ne ht with h | h
-  · exact div_pos_of_neg_of_neg h
-      (mul_neg_of_pos_of_neg (by positivity) (Real.arctan_lt_zero.2 h))
-  · exact div_pos h (mul_pos (by positivity) (Real.arctan_pos.2 h))
+  rw [extremalModulus_eq_sinc]
+  refine mul_pos (by positivity) (Real.sinc_pos (abs_lt.2 ⟨?_, ?_⟩))
+  · linarith [Real.neg_pi_div_two_lt_arctan t]
+  · linarith [Real.arctan_lt_pi_div_two t]
 
+/-- The boundary modulus `p` is at most `p(0) = 2π/e`. -/
 theorem extremalModulus_le (t : ℝ) : extremalModulus t ≤ 2 * Real.pi / Real.exp 1 := by
-  rw [← extremalModulus_abs]
-  rcases (abs_nonneg t).eq_or_lt with ht | ht
-  · rw [← ht, extremalModulus_zero]
-  exact extremalModulus_le_of_pos ht
+  rw [extremalModulus_eq_sinc]
+  exact mul_le_of_le_one_right (by positivity) (Real.sinc_le_one _)
 
+/-- The boundary modulus `p(t)` decreases with `|t|`. -/
 theorem extremalModulus_le_of_abs_le {s t : ℝ} (h : |s| ≤ |t|) :
     extremalModulus t ≤ extremalModulus s := by
-  rw [← extremalModulus_abs s, ← extremalModulus_abs t]
-  rcases (abs_nonneg s).eq_or_lt with hs | hs
-  · rw [← hs, extremalModulus_zero]
-    rcases (abs_nonneg t).eq_or_lt with ht | ht
-    · rw [← ht, extremalModulus_zero]
-    exact extremalModulus_le_of_pos ht
-  have ht : 0 < |t| := hs.trans_le h
-  have hsin : ∀ x : ℝ, 0 < x → extremalModulus x =
-      2 * Real.pi / Real.exp 1 * (Real.sin (2 * Real.arctan x) / (2 * Real.arctan x)) := by
-    intro x hx
-    have h1 : √(1 + x ^ 2) ^ 2 = 1 + x ^ 2 := Real.sq_sqrt (by positivity)
-    have h2 : Real.arctan x ≠ 0 := (Real.arctan_pos.2 hx).ne'
-    have h3 : √(1 + x ^ 2) ≠ 0 := by positivity
-    rw [extremalModulus_of_ne hx.ne', Real.sin_two_mul, Real.sin_arctan, Real.cos_arctan]
-    field_simp
-    rw [h1]
-  rw [hsin _ hs, hsin _ ht]
-  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-  have ha : 0 < 2 * Real.arctan |s| := mul_pos two_pos (Real.arctan_pos.2 hs)
-  have hab : 2 * Real.arctan |s| ≤ 2 * Real.arctan |t| :=
-    mul_le_mul_of_nonneg_left (Real.arctan_strictMono.monotone h) zero_le_two
-  have hb : 2 * Real.arctan |t| ≤ Real.pi := by linarith [Real.arctan_lt_pi_div_two |t|]
-  exact sin_div_antitone ha hab hb
+  rw [← extremalModulus_abs s, ← extremalModulus_abs t, extremalModulus_eq_sinc,
+    extremalModulus_eq_sinc]
+  have hmem : ∀ x : ℝ, 2 * Real.arctan |x| ∈ Icc 0 Real.pi := fun x ↦
+    ⟨mul_nonneg zero_le_two (Real.arctan_nonneg.2 (abs_nonneg x)),
+      by linarith [Real.arctan_lt_pi_div_two |x|]⟩
+  exact mul_le_mul_of_nonneg_left (antitoneOn_sinc (hmem s) (hmem t)
+    (mul_le_mul_of_nonneg_left (Real.arctan_strictMono.monotone h) zero_le_two)) (by positivity)
 
+/-- The boundary modulus `p` is measurable. -/
 theorem measurable_extremalModulus : Measurable extremalModulus := by
-  refine Measurable.const_mul (Measurable.ite (measurableSet_singleton 0) measurable_const ?_) _
-  exact measurable_id.div ((by fun_prop : Measurable fun t : ℝ ↦ 1 + t ^ 2).mul
-    Real.continuous_arctan.measurable)
+  rw [funext extremalModulus_eq_sinc]
+  exact ((Real.continuous_sinc.comp (Real.continuous_arctan.const_mul 2)).const_mul _).measurable
 
+/-- `log p` is integrable for the measure `dt / (π (1 + t²))`. -/
 theorem integrable_log_extremalModulus :
     Integrable (fun t ↦ Real.log (extremalModulus t)) TauCeti.upperHalfPlanePoissonMeasure := by
   set A : ℝ := 2 * Real.pi / Real.exp 1 with hA
@@ -143,11 +112,11 @@ theorem integrable_log_extremalModulus :
     have key : 1 ≤ t / Real.arctan t := by
       rcases lt_or_gt_of_ne ht with h | h
       · rw [one_le_div_of_neg (Real.arctan_lt_zero.2 h)]
-        have := arctan_le_self (neg_nonneg.2 h.le)
+        have := Real.arctan_le_self (neg_nonneg.2 h.le)
         rw [Real.arctan_neg] at this
         linarith
       · rw [one_le_div (Real.arctan_pos.2 h)]
-        exact arctan_le_self h.le
+        exact Real.arctan_le_self h.le
     calc (1 + t ^ 2)⁻¹ = 1 * (1 + t ^ 2)⁻¹ := (one_mul _).symm
       _ ≤ t / Real.arctan t * (1 + t ^ 2)⁻¹ :=
         mul_le_mul_of_nonneg_right key (by positivity)
@@ -174,8 +143,8 @@ theorem integrable_log_extremalModulus :
         mul_le_mul_of_nonneg_left (hlog.trans (by linarith)) (inv_pos.2 h1).le
     _ = _ := by ring
 
-/-- The computation of `ψ(i)`: the logarithm of the boundary modulus has harmonic mean `0` at `i`.
--/
+/-- The computation of `ψ(i)`: `∫ log p(t) / (1 + t²) dt = 0`, that is, the Poisson integral of
+`log p` vanishes at `i`. -/
 theorem integral_log_extremalModulus :
     ∫ t : ℝ, Real.log (extremalModulus t) / (1 + t ^ 2) = 0 := by
   set A : ℝ := 2 * Real.pi / Real.exp 1 with hA
@@ -255,7 +224,8 @@ theorem integral_log_extremalModulus :
     ring
   rw [hhalf, hval, mul_zero]
 
-/-- The Poisson integral of the boundary modulus. -/
+/-- The Poisson integral of the boundary modulus `p`. It is the least harmonic majorant of `|g₀|`
+(`CI.exists_isAdmissible_extremalMajorant`). -/
 def extremalMajorant (z : ℂ) : ℝ :=
   ∫ t : ℝ, TauCeti.upperHalfPlanePoissonKernel z t * extremalModulus t
 
@@ -268,6 +238,8 @@ private theorem integrable_kernel_mul (z : ℂ) {f : ℝ → ℝ}
   (TauCeti.isPoissonFinite_volume.integrable_upperHalfPlanePoissonKernel z).mul_bdd
     hf.aestronglyMeasurable (.of_forall hb)
 
+/-- There is an admissible function `g₀` such that the least harmonic majorant of `|g₀|` is
+`CI.extremalMajorant`: the outer function with boundary modulus `p`. -/
 theorem exists_isAdmissible_extremalMajorant : ∃ g₀, IsAdmissible g₀ extremalMajorant := by
   set h : ℝ → ℝ := fun t ↦ Real.log (extremalModulus t) with hh_def
   have hh : Integrable h TauCeti.upperHalfPlanePoissonMeasure := integrable_log_extremalModulus
@@ -307,11 +279,13 @@ theorem exists_isAdmissible_extremalMajorant : ∃ g₀, IsAdmissible g₀ extre
     Complex.ext hre him
   rw [hO, TauCeti.upperHalfPlaneOuter_def, hS, Complex.exp_zero]
 
+/-- The extremal majorant is nonnegative on the imaginary axis. -/
 theorem extremalMajorant_mul_I_nonneg {y : ℝ} (hy : 0 < y) : 0 ≤ extremalMajorant (y * I) :=
   integral_nonneg fun t ↦ mul_nonneg
     (TauCeti.upperHalfPlanePoissonKernel_nonneg (by simpa using hy.le) t)
     (extremalModulus_pos t).le
 
+/-- The extremal majorant is at most `2π/e` on the imaginary axis. -/
 theorem extremalMajorant_mul_I_le {y : ℝ} (hy : 0 < y) :
     extremalMajorant (y * I) ≤ 2 * Real.pi / Real.exp 1 := by
   have hz : 0 < ((y : ℂ) * I).im := by simpa using hy
@@ -322,6 +296,7 @@ theorem extremalMajorant_mul_I_le {y : ℝ} (hy : 0 < y) :
       (TauCeti.upperHalfPlanePoissonKernel_nonneg hz.le t)).trans_eq ?_
   rw [integral_mul_const, TauCeti.integral_upperHalfPlanePoissonKernel hz, one_mul]
 
+/-- `y ↦ u₀(iy)` is decreasing on `(0, ∞)`, for the extremal majorant `u₀`. -/
 theorem antitoneOn_extremalMajorant_mul_I :
     AntitoneOn (fun y : ℝ ↦ extremalMajorant (y * I)) (Ioi 0) := by
   intro y hy y' hy' hyy'
@@ -337,12 +312,7 @@ theorem antitoneOn_extremalMajorant_mul_I :
       (fun t ↦ TauCeti.upperHalfPlanePoissonKernel (a * I) t * extremalModulus t) a
     have hk : ∀ s, TauCeti.upperHalfPlanePoissonKernel (a * I) (a * s) =
         a⁻¹ * TauCeti.upperHalfPlanePoissonKernel I s := fun s ↦ by
-      have h1 := TauCeti.upperHalfPlanePoissonKernel_add_mul_I_eq 0 a (a * s)
-      rw [ofReal_zero, zero_add, sub_zero] at h1
-      rw [h1, TauCeti.upperHalfPlanePoissonKernel_I]
-      have := ha.ne'
-      field_simp
-      ring
+      simpa using TauCeti.upperHalfPlanePoissonKernel_add_mul 0 ha.ne' I s
     simp only [hk, mul_assoc] at hsub
     rw [integral_const_mul, smul_eq_mul, abs_of_pos (inv_pos.2 ha)] at hsub
     exact (mul_left_cancel₀ (inv_ne_zero ha.ne') hsub).symm
@@ -376,7 +346,8 @@ private theorem lintegral_Ioi_inv_sq_add_sq {t : ℝ} (ht : t ≠ 0) :
     integral_Ioi_inv_one_add_sq, Real.arctan_inv_of_pos h, sub_sub_cancel, inv_inv, smul_eq_mul]
   field_simp
 
-/-- The value `2π/e` of the extremal problem at `g₀`. -/
+/-- The value of the extremal problem at `g₀`: `∫₁^∞ u₀(iy) dy / y = 2π/e` for the extremal majorant
+`u₀`. -/
 theorem lintegral_extremalMajorant :
     ∫⁻ y in Ioi (1 : ℝ), ENNReal.ofReal (extremalMajorant (y * I) / y) =
       ENNReal.ofReal (2 * Real.pi / Real.exp 1) := by
@@ -422,56 +393,60 @@ theorem lintegral_extremalMajorant :
       (.of_forall fun t ↦ by positivity),
     integral_const_mul, integral_univ_inv_one_add_sq, div_mul_cancel₀ _ Real.pi_ne_zero]
 
-/-- The upper Riemann sum bound for the extremal majorant. -/
+/-- An upper Riemann sum bound on the intervals `(e^{k/γ}, e^{(k+1)/γ}]`: if `0 ≤ v_k ≤ w(y)` for
+`y` in the `k`-th interval, then `∑_k v_k ≤ γ ∫₁^∞ w(y) dy / y`. -/
+theorem tsum_ofReal_le_lintegral_div {γ : ℝ} (hγ : 0 < γ) {v : ℕ → ℝ} {w : ℝ → ℝ}
+    (hv : ∀ k, 0 ≤ v k)
+    (hvw : ∀ k : ℕ, ∀ y ∈ Ioc (Real.exp (k / γ)) (Real.exp ((k + 1 : ℕ) / γ)), v k ≤ w y) :
+    ∑' k, ENNReal.ofReal (v k) ≤
+      ENNReal.ofReal γ * ∫⁻ y in Ioi (1 : ℝ), ENNReal.ofReal (w y / y) := by
+  set a : ℕ → ℝ := fun k ↦ Real.exp (k / γ)
+  have hpos : ∀ k, 0 < a k := fun k ↦ Real.exp_pos _
+  have hmono : Monotone a := fun m n h ↦ Real.exp_le_exp.2 (by gcongr)
+  have hstep : ∀ k, ENNReal.ofReal (v k) ≤
+      ENNReal.ofReal γ * ∫⁻ y in Ioc (a k) (a (k + 1)), ENNReal.ofReal (w y / y) := by
+    intro k
+    have hint : IntegrableOn (fun y ↦ v k * y⁻¹) (Ioc (a k) (a (k + 1))) := by
+      refine (ContinuousOn.integrableOn_Icc ?_).mono_set Ioc_subset_Icc_self
+      exact continuousOn_const.mul
+        (continuousOn_inv₀.mono fun y hy ↦ ((hpos k).trans_le hy.1).ne')
+    have hval : ∫ y in Ioc (a k) (a (k + 1)), v k * y⁻¹ = v k / γ := by
+      rw [integral_const_mul, ← intervalIntegral.integral_of_le (hmono k.le_succ),
+        integral_inv_of_pos (hpos _) (hpos _), ← Real.exp_sub, Real.log_exp]
+      push_cast
+      ring
+    calc ENNReal.ofReal (v k) = ENNReal.ofReal γ * ENNReal.ofReal (v k / γ) := by
+          rw [← ENNReal.ofReal_mul hγ.le, mul_div_cancel₀ _ hγ.ne']
+      _ ≤ _ := by
+          rw [← hval, ofReal_integral_eq_lintegral_ofReal hint]
+          · refine mul_le_mul_right (setLIntegral_mono' measurableSet_Ioc fun y hy ↦
+              ENNReal.ofReal_le_ofReal ?_) _
+            rw [← div_eq_mul_inv]
+            exact div_le_div_of_nonneg_right (hvw k y hy) ((hpos k).trans hy.1).le
+          · filter_upwards [ae_restrict_mem measurableSet_Ioc] with y hy
+            exact mul_nonneg (hv k) (inv_nonneg.2 ((hpos k).trans hy.1).le)
+  refine (CompleteLattice.summable.tsum_le_tsum hstep CompleteLattice.summable).trans ?_
+  rw [ENNReal.tsum_mul_left, ← lintegral_iUnion (fun _ ↦ measurableSet_Ioc)
+    (by simpa only [Nat.succ_eq_succ, Nat.succ_eq_add_one] using
+      hmono.pairwise_disjoint_on_Ioc_succ)]
+  refine mul_le_mul_right (lintegral_mono_set (iUnion_subset fun k y hy ↦ ?_)) _
+  exact (Real.one_le_exp (by positivity)).trans_lt hy.1
+
+/-- The upper Riemann sum bound `∑_{k ≥ 0} u₀(i e^{k/γ}) ≤ (2π/e) (1 + γ)` for the extremal majorant
+`u₀`. -/
 theorem tsum_extremalMajorant_le {γ : ℝ} (hγ : 0 < γ) :
     ∑' k : ℕ, ENNReal.ofReal (extremalMajorant ((Real.exp (k / γ) : ℂ) * I)) ≤
       ENNReal.ofReal (2 * Real.pi / Real.exp 1 * (1 + γ)) := by
-  set A : ℝ := 2 * Real.pi / Real.exp 1 with hA
-  set q : ℝ := Real.exp (1 / γ) with hq
-  set u : ℝ → ℝ := fun y ↦ extremalMajorant (y * I)
-  have hq1 : 1 ≤ q := Real.one_le_exp (by positivity)
-  have hqk : ∀ k : ℕ, Real.exp (k / γ) = q ^ k := fun k ↦ by
-    rw [hq, ← Real.exp_natCast_mul, mul_one_div]
-  have hqpos : ∀ k : ℕ, 0 < q ^ k := fun k ↦ pow_pos (Real.exp_pos _) k
-  have hmono : Monotone fun k : ℕ ↦ q ^ k := fun a b h ↦ pow_le_pow_right₀ hq1 h
-  have hpiece : ∀ k : ℕ, ENNReal.ofReal (u (q ^ (k + 1))) ≤
-      ENNReal.ofReal γ * ∫⁻ y in Ioc (q ^ k) (q ^ (k + 1)), ENNReal.ofReal (u y / y) := by
-    intro k
-    have hle : q ^ k ≤ q ^ (k + 1) := hmono k.le_succ
-    set v := u (q ^ (k + 1))
-    have hv0 : 0 ≤ v := extremalMajorant_mul_I_nonneg (hqpos _)
-    have hint : IntegrableOn (fun y ↦ v * y⁻¹) (Ioc (q ^ k) (q ^ (k + 1))) := by
-      refine (ContinuousOn.integrableOn_Icc ?_).mono_set Ioc_subset_Icc_self
-      exact continuousOn_const.mul
-        (continuousOn_inv₀.mono fun y hy ↦ ((hqpos k).trans_le hy.1).ne')
-    have hval : ∫ y in Ioc (q ^ k) (q ^ (k + 1)), v * y⁻¹ = v / γ := by
-      rw [integral_const_mul, ← intervalIntegral.integral_of_le hle,
-        integral_inv_of_pos (hqpos _) (hqpos _), pow_succ,
-        mul_div_cancel_left₀ _ (hqpos k).ne', hq, Real.log_exp, mul_one_div]
-    have hlow : ENNReal.ofReal (v / γ) ≤
-        ∫⁻ y in Ioc (q ^ k) (q ^ (k + 1)), ENNReal.ofReal (u y / y) := by
-      rw [← hval, ofReal_integral_eq_lintegral_ofReal hint]
-      · refine setLIntegral_mono' measurableSet_Ioc fun y hy ↦ ENNReal.ofReal_le_ofReal ?_
-        have hy0 : 0 < y := (hqpos k).trans hy.1
-        rw [← div_eq_mul_inv]
-        exact div_le_div_of_nonneg_right
-          (antitoneOn_extremalMajorant_mul_I hy0 (hqpos _) hy.2) hy0.le
-      · filter_upwards [ae_restrict_mem measurableSet_Ioc] with y hy
-        exact mul_nonneg hv0 (inv_nonneg.2 ((hqpos k).trans hy.1).le)
-    refine le_trans (le_of_eq ?_) (mul_le_mul_right hlow _)
-    rw [← ENNReal.ofReal_mul hγ.le, mul_div_cancel₀ _ hγ.ne']
-  have htail : ∑' k : ℕ, ENNReal.ofReal (u (q ^ (k + 1))) ≤ ENNReal.ofReal (A * γ) := by
-    refine (CompleteLattice.summable.tsum_le_tsum hpiece CompleteLattice.summable).trans ?_
-    rw [ENNReal.tsum_mul_left, ← lintegral_iUnion (fun _ ↦ measurableSet_Ioc)
-      (by simpa only [Nat.succ_eq_succ, Nat.succ_eq_add_one] using
-        hmono.pairwise_disjoint_on_Ioc_succ), mul_comm A, ENNReal.ofReal_mul hγ.le, hA,
-      ← lintegral_extremalMajorant]
-    refine mul_le_mul_right (lintegral_mono_set (iUnion_subset fun k y hy ↦ ?_)) _
-    exact (one_le_pow₀ hq1).trans_lt hy.1
-  simp_rw [hqk]
+  have htail := tsum_ofReal_le_lintegral_div hγ
+    (v := fun k ↦ extremalMajorant ((Real.exp ((k + 1 : ℕ) / γ) : ℂ) * I))
+    (w := fun y ↦ extremalMajorant (y * I))
+    (fun k ↦ extremalMajorant_mul_I_nonneg (Real.exp_pos _))
+    fun k y hy ↦ antitoneOn_extremalMajorant_mul_I ((Real.exp_pos _).trans hy.1)
+      (Real.exp_pos _) hy.2
+  rw [lintegral_extremalMajorant, ← ENNReal.ofReal_mul hγ.le] at htail
   rw [tsum_eq_zero_add' CompleteLattice.summable, mul_add, mul_one,
-    ENNReal.ofReal_add (by positivity) (by positivity)]
-  refine add_le_add (ENNReal.ofReal_le_ofReal ?_) htail
-  simpa using extremalMajorant_mul_I_le one_pos
+    ENNReal.ofReal_add (by positivity) (by positivity), mul_comm _ γ]
+  exact add_le_add
+    (ENNReal.ofReal_le_ofReal (extremalMajorant_mul_I_le (Real.exp_pos _))) htail
 
 end CI

@@ -24,3 +24,7 @@ Notation `b_j = blaschkeAt Z j (Z j)`, `u_j(z) = u(toI (Z j) z)`, `c = (jonesCon
 
 ## After the review
 Finding 8 of rv1: use `AnalyticAt.harmonicAt_re`.
+
+## Implementation notes
+Proved as planned. The bound of the partial sums `∑_{j∈S} |w_j f_j(z)|` is the private lemma `sum_norm_jonesTerm_le`.
+`IsLeastHarmonicMajorant.nonneg` (`u ≥ 0`) and `IsAdmissible.one_le_apply_I` (`u(i) ≥ 1`) are shared with M06, M09 and M10.

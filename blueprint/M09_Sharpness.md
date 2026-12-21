@@ -15,5 +15,6 @@
 Read the findings for this module in `reviews/rv2_M07_M10.md`: corrected lemma names, compiled shortcuts, details of the steps.
 
 ## Implementation notes
-* `tsum_apply_exp_mul_I_le` follows rv2 F6: intervals `Ioc q^k q^(k+1)`, no substitution.
+* `tsum_apply_exp_mul_I_le` follows rv2 F6: intervals `Ioc q^k q^(k+1)`, no substitution; it is `tsum_ofReal_le_lintegral_div` (M08) with
+  `mul_apply_mul_I_le`.
 * `theorem2`: `k₀ ∈ T` by `ENNReal.div_le_iff` (rv2 F3).

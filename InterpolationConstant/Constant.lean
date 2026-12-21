@@ -24,10 +24,12 @@ namespace CI
 
 variable {ι : Type*} {Z : ι → ℂ}
 
+/-- `M(Z) ≤ C` if every problem `f (z_j) = w_j` with `|w_j| ≤ 1` has a holomorphic solution with
+`|f| ≤ C` in the upper half-plane. -/
 theorem interpConst_le {C : ℝ≥0∞} (h : ∀ w : ι → ℂ, (∀ j, ‖w j‖ ≤ 1) →
     ∃ f : ℂ → ℂ, DifferentiableOn ℂ f upperHalfPlaneSet ∧
-      (∀ z ∈ upperHalfPlaneSet, ‖f z‖ₑ ≤ C) ∧ ∀ j, f (Z j) = w j) : interpConst Z ≤ C := by
-  exact sInf_le h
+      (∀ z ∈ upperHalfPlaneSet, ‖f z‖ₑ ≤ C) ∧ ∀ j, f (Z j) = w j) : interpConst Z ≤ C :=
+  sInf_le h
 
 /-- The case `K = 1` of `CI.exists_interpolation_of_interpConst_ne_top`, by normal families. -/
 private theorem exists_interpolation_of_norm_le_one (hZ : IsSequence Z)
@@ -61,7 +63,7 @@ private theorem exists_interpolation_of_norm_le_one (hZ : IsSequence Z)
 
 /-- An interpolating sequence has a finite constant of interpolation (open mapping theorem applied
 to the restriction map on bounded holomorphic functions). -/
-private theorem isInterpolating_interpConst_lt_top (hZ : ∀ j, 0 < (Z j).im)
+private theorem interpConst_lt_top_of_isInterpolating (hZ : ∀ j, 0 < (Z j).im)
     (h : IsInterpolating Z) : interpConst Z < ∞ := by
   let U : TopologicalSpace.Opens ℂ := ⟨upperHalfPlaneSet, isOpen_upperHalfPlaneSet⟩
   let _ : TopologicalSpace ι := ⊥
@@ -119,7 +121,7 @@ theorem exists_interpolation_of_interpConst_ne_top (hZ : IsSequence Z)
 /-- `M(Z) < ∞` if and only if `Z` is an interpolating sequence (open mapping theorem). -/
 theorem interpConst_lt_top_iff (hZ : IsSequence Z) :
     interpConst Z < ∞ ↔ IsInterpolating Z := by
-  refine ⟨fun h w ⟨K, hK⟩ ↦ ?_, isInterpolating_interpConst_lt_top hZ.im_pos⟩
+  refine ⟨fun h w ⟨K, hK⟩ ↦ ?_, interpConst_lt_top_of_isInterpolating hZ.im_pos⟩
   obtain ⟨f, hf, hfC, hfZ⟩ := exists_interpolation_of_interpConst_ne_top hZ h.ne
     (fun j ↦ (hK j).trans (le_max_left K 0)) (le_max_right K 0)
   exact ⟨f, hf, ⟨_, hfC⟩, hfZ⟩

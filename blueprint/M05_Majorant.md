@@ -25,4 +25,6 @@ Finding 9 of rv1 (Poisson semigroup compiled in `scratch/rv1/B.lean` of the main
 
 ## Implementation notes
 * `AEMeasurable p` and `0 ≤ p` follow from `p = |g*|` a.e. (vertical approach lies in the cone of aperture 1).
-* σ-finiteness of the representing measure (for Tonelli) is a private lemma.
+* σ-finiteness of the representing measure (for Tonelli) is inferred from `TauCeti.IsPoissonFinite.isFiniteMeasureOnCompacts`.
+* The semigroup property is the private lemma `lintegral_poissonKernel_mul_poissonKernel`; `|z + i| ≥ 1` is Tau Ceti's
+  `one_le_norm_add_I_of_im_nonneg`.

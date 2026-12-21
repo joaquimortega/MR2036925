@@ -36,6 +36,7 @@ private lemma jonesConstOf_geomSeq_le {γ : ℝ} (hγ : 0 < γ) :
   rw [jonesConstOf_geomSeq hγ, ENNReal.ofReal_div_of_pos (blaschkeAt_geomSeq_pos hγ)]
   exact ENNReal.div_le_div_right (tsum_extremalMajorant_le hγ) _
 
+/-- The upper bound `c_J(Z_γ) ≤ (1 + 1/γ) cosh (π² γ / 2) / e`, from the extremal function `g₀`. -/
 theorem jonesConst_geomSeq_le {γ : ℝ} (hγ : 0 < γ) :
     jonesConst (geomSeq γ) ≤
       ENNReal.ofReal ((1 + 1 / γ) * Real.cosh (Real.pi ^ 2 * γ / 2) / Real.exp 1) := by
@@ -53,6 +54,7 @@ theorem jonesConst_geomSeq_le {γ : ℝ} (hγ : 0 < γ) :
         field_simp
         ring
 
+/-- The upper bound `M(Z_γ) ≤ (1 + 1/γ) cosh (π² γ / 2)`. -/
 theorem interpConst_geomSeq_le {γ : ℝ} (hγ : 0 < γ) :
     interpConst (geomSeq γ) ≤
       ENNReal.ofReal ((1 + 1 / γ) * Real.cosh (Real.pi ^ 2 * γ / 2)) := by
@@ -62,6 +64,7 @@ theorem interpConst_geomSeq_le {γ : ℝ} (hγ : 0 < γ) :
   congr 1
   field_simp
 
+/-- The upper bound `|B_0(z_0)| ≤ 2 π (1 + γ) / sinh (π² γ / 2)` for `Z_γ`. -/
 theorem blaschkeAt_geomSeq_le {γ : ℝ} (hγ : 0 < γ) :
     blaschkeAt (geomSeq γ) 0 (geomSeq γ 0) ≤
       2 * Real.pi * (1 + γ) / Real.sinh (Real.pi ^ 2 * γ / 2) := by
@@ -81,17 +84,19 @@ theorem blaschkeAt_geomSeq_le {γ : ℝ} (hγ : 0 < γ) :
   rw [le_div_iff₀ hs, mul_comm]
   exact h
 
+/-- `e^{-2x} → 0` for `x = π²γ/2`, `γ → ∞`. -/
+private lemma tendsto_exp_neg_two_mul :
+    Tendsto (fun γ : ℝ ↦ Real.exp (-(2 * (Real.pi ^ 2 * γ / 2)))) atTop (𝓝 0) :=
+  Real.tendsto_exp_neg_atTop_nhds_zero.comp
+    (((tendsto_id.const_mul_atTop (by positivity)).atTop_div_const two_pos).const_mul_atTop two_pos)
+
 /-- `sinh (π²γ/2) ∼ e^{π²γ/2} / 2`. -/
 private lemma tendsto_sinh_div_exp :
     Tendsto (fun γ : ℝ ↦ Real.sinh (Real.pi ^ 2 * γ / 2) /
       (Real.exp (Real.pi ^ 2 * γ / 2) / 2)) atTop (𝓝 1) := by
-  have hE : Tendsto (fun γ : ℝ ↦ Real.pi ^ 2 * γ / 2) atTop atTop :=
-    (tendsto_id.const_mul_atTop (by positivity)).atTop_div_const two_pos
-  have h := (Real.tendsto_exp_neg_atTop_nhds_zero.comp
-    (hE.const_mul_atTop two_pos)).const_sub 1
+  have h := tendsto_exp_neg_two_mul.const_sub 1
   rw [sub_zero] at h
   refine h.congr fun γ ↦ ?_
-  simp only [Function.comp_apply]
   rw [Real.sinh_eq, two_mul, neg_add, Real.exp_add, Real.exp_neg]
   field_simp
 
@@ -99,13 +104,9 @@ private lemma tendsto_sinh_div_exp :
 private lemma tendsto_cosh_div_exp :
     Tendsto (fun γ : ℝ ↦ Real.cosh (Real.pi ^ 2 * γ / 2) /
       (Real.exp (Real.pi ^ 2 * γ / 2) / 2)) atTop (𝓝 1) := by
-  have hE : Tendsto (fun γ : ℝ ↦ Real.pi ^ 2 * γ / 2) atTop atTop :=
-    (tendsto_id.const_mul_atTop (by positivity)).atTop_div_const two_pos
-  have h := (Real.tendsto_exp_neg_atTop_nhds_zero.comp
-    (hE.const_mul_atTop two_pos)).const_add 1
+  have h := tendsto_exp_neg_two_mul.const_add 1
   rw [add_zero] at h
   refine h.congr fun γ ↦ ?_
-  simp only [Function.comp_apply]
   rw [Real.cosh_eq, two_mul, neg_add, Real.exp_add, Real.exp_neg]
   field_simp
 
@@ -331,64 +332,27 @@ theorem theorem2 :
   rw [← ENNReal.div_le_iff hc hc']
   exact le_sInf fun k hk ↦ (ENNReal.div_le_iff hc hc').2 (hk ι Z hZ)
 
-/-- An upper Riemann sum bound by Harnack's inequality, uniform in the harmonic function. -/
+/-- An upper Riemann sum bound, uniform in the nonnegative harmonic function `u`:
+`∑_{k ≥ 0} u(i e^{k/γ}) ≤ e^{1/γ} γ ∫₁^∞ u(iy) dy / y`, by Harnack's inequality on the imaginary
+axis. -/
 theorem tsum_apply_exp_mul_I_le {u : ℂ → ℝ} (hu : HarmonicOnNhd u upperHalfPlaneSet)
     (h0 : ∀ z ∈ upperHalfPlaneSet, 0 ≤ u z) {γ : ℝ} (hγ : 0 < γ) :
     ∑' k : ℕ, ENNReal.ofReal (u ((Real.exp (k / γ) : ℂ) * I)) ≤
       ENNReal.ofReal (Real.exp (1 / γ) * γ) *
         ∫⁻ y in Ioi (1 : ℝ), ENNReal.ofReal (u (y * I) / y) := by
-  set f : ℝ → ℝ≥0∞ := fun y ↦ ENNReal.ofReal (u (y * I) / y)
-  set a : ℕ → ℝ := fun k ↦ Real.exp (k / γ) with ha
-  have hmono : Monotone a := fun m n h ↦ Real.exp_le_exp.2 (by gcongr)
-  have hsucc : ∀ k, a (k + 1) = Real.exp (1 / γ) * a k := fun k ↦ by
-    simp only [ha, ← Real.exp_add]
-    push_cast
-    ring_nf
-  have hpos : ∀ k, 0 < a k := fun k ↦ Real.exp_pos _
-  have hstep : ∀ k, ENNReal.ofReal (u (a k * I)) ≤
-      ENNReal.ofReal (Real.exp (1 / γ) * γ) * ∫⁻ y in Ioc (a k) (a (k + 1)), f y := by
-    intro k
-    have hak := hpos k
-    have hle : a k ≤ a (k + 1) := hmono k.le_succ
-    have hu0 : 0 ≤ u (a k * I) := h0 _ (by simpa [upperHalfPlaneSet] using hak)
-    have hinv : ∫⁻ y in Ioc (a k) (a (k + 1)), ENNReal.ofReal (1 / y) =
-        ENNReal.ofReal (1 / γ) := by
-      rw [← ofReal_integral_eq_lintegral_ofReal]
-      · rw [← intervalIntegral.integral_of_le hle, integral_one_div_of_pos hak (hpos _),
-          hsucc, mul_div_cancel_right₀ _ hak.ne', Real.log_exp]
-      · refine (ContinuousOn.integrableOn_Icc ?_).mono_set Ioc_subset_Icc_self
-        exact continuousOn_const.div continuousOn_id fun y hy ↦ (hak.trans_le hy.1).ne'
-      · exact ae_restrict_of_forall_mem measurableSet_Ioc fun y hy ↦
-          (div_pos one_pos (hak.trans hy.1)).le
-    have hint : ENNReal.ofReal (u (a k * I) / Real.exp (1 / γ)) * ENNReal.ofReal (1 / γ) ≤
-        ∫⁻ y in Ioc (a k) (a (k + 1)), f y := by
-      rw [← hinv, ← lintegral_const_mul _ (by fun_prop)]
-      refine setLIntegral_mono' measurableSet_Ioc fun y hy ↦ ?_
-      have hy0 : 0 < y := hak.trans hy.1
-      rw [← ENNReal.ofReal_mul (div_nonneg hu0 (Real.exp_pos _).le), mul_one_div]
-      refine ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right ?_ hy0.le)
-      have h1 := mul_apply_mul_I_le hu h0 hak hy.1.le
-      have h2 : y * u (y * I) ≤ a (k + 1) * u (y * I) :=
-        mul_le_mul_of_nonneg_right hy.2 (h0 _ (by simpa [upperHalfPlaneSet] using hy0))
-      have h3 := h1.trans h2
-      rw [hsucc] at h3
-      have h4 : u (a k * I) ≤ Real.exp (1 / γ) * u (y * I) :=
-        le_of_mul_le_mul_left (h3.trans_eq (by ring)) hak
-      rw [div_le_iff₀ (Real.exp_pos _)]
-      linarith only [h4]
-    refine le_trans (le_of_eq ?_) (mul_le_mul_right hint _)
-    rw [← ENNReal.ofReal_mul (div_nonneg hu0 (Real.exp_pos _).le),
-      ← ENNReal.ofReal_mul (by positivity)]
-    congr 1
-    field_simp
-  refine (Summable.tsum_le_tsum hstep CompleteLattice.summable
-    CompleteLattice.summable).trans ?_
-  rw [ENNReal.tsum_mul_left, ← lintegral_iUnion (fun _ ↦ measurableSet_Ioc)
-    (by simpa only [Nat.succ_eq_succ, Order.succ_eq_add_one] using
-      hmono.pairwise_disjoint_on_Ioc_succ)]
-  refine mul_le_mul_right (lintegral_mono_set (iUnion_subset fun k y hy ↦ ?_)) _
-  refine lt_of_le_of_lt ?_ hy.1
-  exact Real.one_le_exp (by positivity)
+  have h := tsum_ofReal_le_lintegral_div hγ (v := fun k ↦ u ((Real.exp (k / γ) : ℂ) * I))
+    (w := fun y ↦ Real.exp (1 / γ) * u (y * I))
+    (fun k ↦ h0 _ (ofReal_mul_I_mem_upperHalfPlaneSet (Real.exp_pos _))) fun k y hy ↦ by
+      have hk := Real.exp_pos (k / γ)
+      have h1 := mul_apply_mul_I_le hu h0 hk hy.1.le
+      have h2 := mul_le_mul_of_nonneg_right hy.2
+        (h0 _ (ofReal_mul_I_mem_upperHalfPlaneSet (hk.trans hy.1)))
+      rw [show ((k + 1 : ℕ) : ℝ) / γ = k / γ + 1 / γ by push_cast; ring, Real.exp_add,
+        mul_assoc] at h2
+      exact le_of_mul_le_mul_left (h1.trans h2) hk
+  refine h.trans_eq ?_
+  simp only [mul_div_assoc, ENNReal.ofReal_mul (Real.exp_pos (1 / γ)).le]
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← mul_assoc, mul_comm (ENNReal.ofReal γ)]
 
 /-- The extremal problem behind the example: the minimum of `∫₁^∞ u(iy) dy / y` over the functions
 `g` with `g(i) = 1`, where `u` is the least harmonic majorant of `|g|`, is `2π/e`. -/
@@ -418,8 +382,7 @@ theorem isLeast_extremal_problem :
   have := Real.cosh_pos (Real.pi ^ 2 * γ / 2)
   have := Real.pi_pos
   have hb : 0 < 2 * Real.pi * γ / Real.cosh (Real.pi ^ 2 * γ / 2) := by positivity
-  have h0 : ∀ z ∈ upperHalfPlaneSet, 0 ≤ u z := fun z hz ↦
-    (norm_nonneg _).trans (hg.isLeast.norm_le z hz)
+  have h0 : ∀ z ∈ upperHalfPlaneSet, 0 ≤ u z := fun _ hz ↦ hg.isLeast.nonneg hz
   have hsum : jonesConstOf (geomSeq γ) u ≤ ENNReal.ofReal (Real.exp (1 / γ) * γ) * J /
       ENNReal.ofReal (2 * Real.pi * γ / Real.cosh (Real.pi ^ 2 * γ / 2)) := by
     rw [jonesConstOf_geomSeq hγ]

@@ -19,3 +19,10 @@
 
 ## After the review
 Read the findings for this module in `reviews/rv2_M07_M10.md`: corrected lemma names, compiled shortcuts, details of the steps.
+
+## Implementation notes
+* `exists_antiperiodic`: the Cesàro limit is `exists_antiperiodic_aux`; the symmetrization follows in the main proof.
+* `norm_mul_sinh_le_of_antiperiodic`: `exists_eq_mul_sin_of_antiperiodic` (`Φ = H s`, `H` of period 1) and `norm_le_of_periodic_strip`
+  (maximum principle for periodic `H`). `|sin ζ| ≥ |sinh (im ζ)|` is Tau Ceti's `Complex.abs_sinh_im_le_norm_sin`.
+* `blaschkeAt_geomSeq` is a case of `blaschkeAt_apply_equiv` (M02).
+* `iSup_tsum_geomSeq` (private): the common reindexing in `jonesConstOf_geomSeq` and `havinJonesConst_geomSeq`.

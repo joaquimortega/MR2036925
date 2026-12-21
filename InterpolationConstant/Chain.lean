@@ -7,6 +7,7 @@ module
 
 public import InterpolationConstant.Sharpness
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Cauchy
+public import TauCeti.Analysis.PDE.Harnack.Planar
 
 /-!
 # The chain of inequalities (3)
@@ -37,25 +38,27 @@ theorem chain {ι : Type*} [Countable ι] {Z : ι → ℂ} (hZ : IsSequence Z) :
 /-- The horizontal sequence `(i + ε k)_{k ∈ ℤ}`. -/
 def rowSeq (ε : ℝ) (k : ℤ) : ℂ := (ε * k : ℝ) + I
 
+private lemma rowSeq_im (ε : ℝ) (k : ℤ) : (rowSeq ε k).im = 1 := by
+  simp [rowSeq]
+
+/-- `(i + ε k)_{k ∈ ℤ}` is a sequence of distinct points of the upper half-plane. -/
 theorem isSequence_rowSeq {ε : ℝ} (hε : 0 < ε) : IsSequence (rowSeq ε) := by
   refine ⟨fun k l h ↦ ?_, fun k ↦ by simp [rowSeq]⟩
   have := congrArg Complex.re h
   simpa [rowSeq, hε.ne'] using this
 
+/-- For the sequence `(i + ε k)` the number `|B_k(z_k)|` does not depend on `k`. -/
 theorem blaschkeAt_rowSeq (ε : ℝ) (k : ℤ) :
     blaschkeAt (rowSeq ε) k (rowSeq ε k) = blaschkeAt (rowSeq ε) 0 (rowSeq ε 0) := by
-  let e : {l : ℤ // l ≠ 0} ≃ {l : ℤ // l ≠ k} :=
-    (Equiv.addRight k).subtypeEquiv fun l ↦ by simp
-  rw [blaschkeAt, blaschkeAt, ← e.tprod_eq]
-  refine tprod_congr fun l ↦ ?_
-  have h1 : rowSeq ε k - rowSeq ε (e l) = rowSeq ε 0 - rowSeq ε l := by
-    simp [e, rowSeq]
+  have h : ∀ l, rowSeq ε (Equiv.addRight k l) = rowSeq ε l + (ε * k : ℝ) := fun l ↦ by
+    simp only [rowSeq, Equiv.coe_addRight]
+    push_cast
     ring
-  have h2 : rowSeq ε k - conj (rowSeq ε (e l)) = rowSeq ε 0 - conj (rowSeq ε l) := by
-    simp [e, rowSeq]
-    ring
-  rw [pdist, pdist, h1, h2]
+  simpa using blaschkeAt_apply_equiv (rowSeq ε) (Equiv.addRight k) (fun l m ↦ by
+    rw [h, h, pdist, pdist, map_add, conj_ofReal, add_sub_add_right_eq_sub,
+      add_sub_add_right_eq_sub]) 0
 
+/-- `|B_0(z_0)| > 0` for the sequence `(i + ε k)`, `ε > 0`. -/
 theorem blaschkeAt_rowSeq_pos {ε : ℝ} (hε : 0 < ε) :
     0 < blaschkeAt (rowSeq ε) 0 (rowSeq ε 0) := by
   set f : ℂ → ℂ := fun z ↦ 1 - cexp (2 * Real.pi * I / ε * (z - I)) with hf
@@ -91,10 +94,11 @@ theorem blaschkeAt_rowSeq_pos {ε : ℝ} (hε : 0 < ε) :
     exact mul_pos (by norm_num) (norm_pos_iff.2 this)
   exact pos_of_mul_pos_right (hpos.trans_le h) (by positivity)
 
+/-- For the sequence `(i + ε k)`, `c_J(Z, g) = (∑_{k ∈ ℤ} u(i + ε k)) / |B_0(z_0)|`, `u` being the
+least harmonic majorant of `|g|`. -/
 theorem jonesConstOf_rowSeq (ε : ℝ) (u : ℂ → ℝ) :
     jonesConstOf (rowSeq ε) u = (∑' k : ℤ, ENNReal.ofReal (u (rowSeq ε k))) /
       ENNReal.ofReal (blaschkeAt (rowSeq ε) 0 (rowSeq ε 0)) := by
-  have him : ∀ k, (rowSeq ε k).im = 1 := fun k ↦ by simp [rowSeq]
   have htoI : ∀ j n, toI (rowSeq ε j) (rowSeq ε n) = rowSeq ε (n - j) := fun j n ↦ by
     simp [toI, rowSeq]
     ring
@@ -104,7 +108,8 @@ theorem jonesConstOf_rowSeq (ε : ℝ) (u : ℂ → ℝ) :
       (∑' k : ℤ, ENNReal.ofReal (u (rowSeq ε k))) /
         ENNReal.ofReal (blaschkeAt (rowSeq ε) 0 (rowSeq ε 0)) := by
     intro n
-    have huniv : ∀ j, (rowSeq ε j).im ≤ (rowSeq ε n).im := fun j ↦ by rw [him, him]
+    have huniv : ∀ j, (rowSeq ε j).im ≤ (rowSeq ε n).im := fun j ↦ by
+      rw [rowSeq_im, rowSeq_im]
     rw [← (Equiv.subtypeUnivEquiv huniv).symm.tsum_eq]
     simp only [Equiv.subtypeUnivEquiv_symm_apply, htoI, blaschkeAt_rowSeq ε, div_eq_mul_inv]
     rw [ENNReal.tsum_mul_right]
@@ -120,8 +125,8 @@ private lemma tsum_row_le {ε : ℝ} (hε : 0 < ε) :
   have hanti : AntitoneOn f (Ici 0) := fun x hx y _ hxy ↦ by
     have : 0 ≤ x := hx
     exact div_le_div_of_nonneg_left (by norm_num) (by positivity) (by gcongr)
-  have hint : ∀ N : ℝ, 0 ≤ N → ∫ x in (0 : ℝ)..N, f x ≤ 2 * Real.pi / ε := by
-    intro N _
+  have hint : ∀ N : ℝ, ∫ x in (0 : ℝ)..N, f x ≤ 2 * Real.pi / ε := by
+    intro N
     have h : ∫ x in (0 : ℝ)..N, f x = 4 / ε * Real.arctan (ε / 2 * N) := by
       have e : f = fun x ↦ 2 * (1 + (ε / 2 * x) ^ 2)⁻¹ := by
         funext x
@@ -140,7 +145,7 @@ private lemma tsum_row_le {ε : ℝ} (hε : 0 < ε) :
   have htail : ∑' n : ℕ, ENNReal.ofReal (f (n + 1 : ℕ)) ≤ ENNReal.ofReal (2 * Real.pi / ε) := by
     refine ENNReal.tsum_le_of_sum_range_le fun N ↦ ?_
     rw [← ENNReal.ofReal_sum_of_nonneg fun n _ ↦ by positivity]
-    refine ENNReal.ofReal_le_ofReal (le_trans ?_ (hint N N.cast_nonneg))
+    refine ENNReal.ofReal_le_ofReal (le_trans ?_ (hint N))
     have h := AntitoneOn.sum_le_integral (x₀ := (0 : ℝ)) (a := N) (f := f)
       (hanti.mono Icc_subset_Ici_self)
     simpa only [zero_add] using h
@@ -163,14 +168,14 @@ private lemma tsum_row_le {ε : ℝ} (hε : 0 < ε) :
   congr 1
   ring
 
+/-- For the sequence `(i + ε k)`, `c_HJ(Z) ≤ (2 + 4π/ε) / |B_0(z_0)|`. -/
 theorem havinJonesConst_rowSeq_le {ε : ℝ} (hε : 0 < ε) :
     havinJonesConst (rowSeq ε) ≤ ENNReal.ofReal (2 + 4 * Real.pi / ε) /
       ENNReal.ofReal (blaschkeAt (rowSeq ε) 0 (rowSeq ε 0)) := by
-  have him : ∀ k, (rowSeq ε k).im = 1 := fun k ↦ by simp [rowSeq]
   have hterm : ∀ j n : ℤ, 4 * (rowSeq ε j).im * ((rowSeq ε j).im + (rowSeq ε n).im) /
       ‖rowSeq ε j - conj (rowSeq ε n)‖ ^ 2 = 8 / (ε ^ 2 * ((j - n : ℤ) : ℝ) ^ 2 + 4) := by
     intro j n
-    rw [him, him, ← normSq_eq_norm_sq, normSq_apply]
+    rw [rowSeq_im, rowSeq_im, ← normSq_eq_norm_sq, normSq_apply]
     simp [rowSeq]
     ring
   refine iSup_le fun n ↦ ?_
@@ -182,8 +187,8 @@ theorem havinJonesConst_rowSeq_le {ε : ℝ} (hε : 0 < ε) :
   refine le_of_eq_of_le ?_ (tsum_row_le hε)
   exact (Equiv.subRight n).tsum_eq fun m : ℤ ↦ ENNReal.ofReal (8 / (ε ^ 2 * (m : ℝ) ^ 2 + 4))
 
-/-- A positive harmonic function with finite integral on the line `Im z = 1` has the same integral
-on every horizontal line, and is bounded by it divided by `π Im z`. -/
+/-- A nonnegative harmonic function with finite integral on the line `Im z = 1` has the same
+integral on every horizontal line, and is bounded by it divided by `π Im z`. -/
 private lemma lintegral_line_eq {u : ℂ → ℝ} (hu : HarmonicOnNhd u upperHalfPlaneSet)
     (h0 : ∀ z ∈ upperHalfPlaneSet, 0 ≤ u z) (hfin : ∫⁻ x : ℝ, ENNReal.ofReal (u (x + I)) ≠ ∞) :
     (∀ y : ℝ, 0 < y → ∫⁻ x : ℝ, ENNReal.ofReal (u (x + y * I)) =
@@ -194,7 +199,7 @@ private lemma lintegral_line_eq {u : ℂ → ℝ} (hu : HarmonicOnNhd u upperHal
     TauCeti.exists_eq_mul_im_add_upperHalfPlanePoissonIntegral hu h0
   have := hν.isFiniteMeasureOnCompacts
   have hmem : ∀ (x : ℝ) {y : ℝ}, 0 < y → (x : ℂ) + y * I ∈ upperHalfPlaneSet :=
-    fun x y hy ↦ by simpa [upperHalfPlaneSet] using hy
+    fun x _ hy ↦ TauCeti.add_mul_I_mem_upperHalfPlaneSet x hy
   have hline : ∀ y : ℝ, 0 < y → ∫⁻ x : ℝ, ENNReal.ofReal (u (x + y * I)) =
       ENNReal.ofReal (c * y) * ∞ + ν univ := by
     intro y hy
@@ -253,7 +258,8 @@ private lemma lintegral_line_eq {u : ℂ → ℝ} (hu : HarmonicOnNhd u upperHal
     (integrable_const _) hker).trans_eq ?_
   rw [integral_const, smul_eq_mul, div_eq_mul_inv, measureReal_def]
 
-/-- The integral of an integrable boundary function of an `H²` function vanishes. -/
+/-- If `f` is integrable on the line and `∫ f(x) / (x + iR) dx = 0` for all `R > 0`, then `∫ f = 0`.
+-/
 private lemma integral_eq_zero_of_integral_div_add_mul_I {f : ℝ → ℂ} (hf : Integrable f)
     (h : ∀ R : ℝ, 0 < R → ∫ x : ℝ, f x / (x + R * I) = 0) : ∫ x, f x = 0 := by
   have hlim : Tendsto (fun R : ℝ ↦ ∫ x : ℝ, R * I * (f x / (x + R * I))) atTop
@@ -293,7 +299,32 @@ private lemma integral_eq_zero_of_integral_div_add_mul_I {f : ℝ → ℂ} (hf :
   filter_upwards [eventually_gt_atTop 0] with R hR
   rw [integral_const_mul, h R hR, mul_zero]
 
-/-- The point bound at `i + iδ` for `0 < δ < 1`. -/
+/-- If `|k| ≤ S` in the upper half-plane and `∫ |k(x + iy)| dx ≤ m < ∞` for all `y > 0`, then
+`k ∈ H²`: `∫ |k(x + iy)|² dx ≤ S m`. -/
+private lemma memUpperHalfPlaneHardy_two_of_lintegral_le {k : ℂ → ℂ} {S : ℝ} {m : ℝ≥0∞}
+    (hkd : DifferentiableOn ℂ k upperHalfPlaneSet) (hS : ∀ z ∈ upperHalfPlaneSet, ‖k z‖ ≤ S)
+    (hm : m ≠ ∞) (hL1 : ∀ y : ℝ, 0 < y → ∫⁻ x : ℝ, ‖k (x + y * I)‖ₑ ≤ m) :
+    TauCeti.MemUpperHalfPlaneHardy 2 k := by
+  refine .of_eLpNorm_le (C := (ENNReal.ofReal S * m) ^ (1 / 2 : ℝ)) hkd
+    (ENNReal.rpow_lt_top_of_nonneg (by norm_num) (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hm))
+    fun y hy ↦ ?_
+  have hmem : ∀ x : ℝ, (x : ℂ) + y * I ∈ upperHalfPlaneSet := fun x ↦
+    TauCeti.add_mul_I_mem_upperHalfPlaneSet x hy
+  have hmeas : AEStronglyMeasurable (fun x : ℝ ↦ k (x + y * I)) volume :=
+    (hkd.continuousOn.comp_continuous (by fun_prop) hmem).aestronglyMeasurable
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hmeas]
+  simp only [ENNReal.toReal_ofNat]
+  refine ENNReal.rpow_le_rpow ?_ (by norm_num)
+  refine le_trans ?_ (mul_le_mul_right (hL1 y hy) _)
+  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine lintegral_mono fun x ↦ ?_
+  rw [ENNReal.rpow_two, sq]
+  refine mul_le_mul_left ?_ _
+  rw [← ofReal_norm]
+  exact ENNReal.ofReal_le_ofReal (hS _ (hmem x))
+
+/-- The point bound at `i + iδ`, `δ > 0`: `4π |g(i + iδ)| ≤ ∫ u(x + i) dx` if `u` is a harmonic
+majorant of `|g|` and the integral is finite. -/
 private lemma four_pi_mul_norm_le {g : ℂ → ℂ} {u : ℂ → ℝ}
     (hg : DifferentiableOn ℂ g upperHalfPlaneSet) (hu : HarmonicOnNhd u upperHalfPlaneSet)
     (hgu : ∀ z ∈ upperHalfPlaneSet, ‖g z‖ ≤ u z)
@@ -327,25 +358,10 @@ private lemma four_pi_mul_norm_le {g : ℂ → ℂ} {u : ℂ → ℝ}
     simp only [hk, e]
     exact hgu _ (by simp only [upperHalfPlaneSet, mem_ofPred_eq, add_im, ofReal_im, mul_I_im,
       ofReal_re, zero_add]; positivity)
-  have hH : TauCeti.MemUpperHalfPlaneHardy 2 k := by
-    refine .of_eLpNorm_le (C := (ENNReal.ofReal (m.toReal / (Real.pi * δ)) * m) ^ (1 / 2 : ℝ))
-      (fun z hz ↦ (hkd z (le_of_lt hz)).differentiableWithinAt)
-      (ENNReal.rpow_lt_top_of_nonneg (by norm_num)
-        (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin)) fun y hy ↦ ?_
-    have hmeas : AEStronglyMeasurable (fun x : ℝ ↦ k (x + y * I)) volume := by
-      refine (continuous_iff_continuousAt.2 fun x ↦ ?_).aestronglyMeasurable
-      have hc : ContinuousAt (fun x : ℝ ↦ (x : ℂ) + y * I) x := by fun_prop
-      exact ContinuousAt.comp (g := k) (hkd _ (by simpa using hy.le)).continuousAt hc
-    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hmeas]
-    simp only [ENNReal.toReal_ofNat]
-    refine ENNReal.rpow_le_rpow ?_ (by norm_num)
-    refine le_trans ?_ (mul_le_mul_right (hL1 y hy.le) _)
-    rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-    refine lintegral_mono fun x ↦ ?_
-    rw [ENNReal.rpow_two, sq]
-    refine mul_le_mul_left ?_ _
-    rw [← ofReal_norm]
-    exact ENNReal.ofReal_le_ofReal (hS _ (by simpa using hy.le))
+  have hH : TauCeti.MemUpperHalfPlaneHardy 2 k :=
+    memUpperHalfPlaneHardy_two_of_lintegral_le
+      (fun z hz ↦ (hkd z (le_of_lt hz)).differentiableWithinAt) (fun z hz ↦ hS z (le_of_lt hz))
+      hfin fun y hy ↦ hL1 y hy.le
   set f : ℝ → ℂ := fun x ↦ k x with hf
   have hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ k (x + y * I)) (𝓝[>] 0) (𝓝 (f x)) := by
     refine .of_forall fun x ↦ tendsto_nhdsWithin_of_tendsto_nhds ?_
@@ -405,8 +421,7 @@ theorem four_pi_le_lintegral {g : ℂ → ℂ} {u : ℂ → ℝ}
   have hlim : Tendsto (fun δ : ℝ ↦ 4 * Real.pi * ‖g (I + δ * I)‖) (𝓝[>] 0)
       (𝓝 (4 * Real.pi)) := by
     have hc : ContinuousAt g I :=
-      (hg.differentiableAt (isOpen_upperHalfPlaneSet.mem_nhds (by simp [upperHalfPlaneSet]))
-        ).continuousAt
+      (hg.differentiableAt (isOpen_upperHalfPlaneSet.mem_nhds I_mem_upperHalfPlaneSet)).continuousAt
     have hd : ContinuousAt (fun δ : ℝ ↦ I + δ * I) 0 := by fun_prop
     have h := ((ContinuousAt.comp_of_eq hc hd (by simp)).norm.const_mul (4 * Real.pi))
     have h' := h.tendsto.mono_left (nhdsWithin_le_nhds (s := Ioi (0 : ℝ)))
@@ -415,6 +430,9 @@ theorem four_pi_le_lintegral {g : ℂ → ℂ} {u : ℂ → ℝ}
   filter_upwards [self_mem_nhdsWithin] with δ hδ
   exact four_pi_mul_norm_le hg hu hgu hfin hδ
 
+/-- A Riemann sum bound by Harnack's inequality:
+`∫ u(x + i) dx ≤ ε (1 + ε) / (1 - ε) ∑_{k ∈ ℤ} u(i + ε k)` for `u ≥ 0` harmonic in the upper
+half-plane and `0 < ε < 1`. -/
 theorem lintegral_le_tsum_rowSeq {u : ℂ → ℝ} (hu : HarmonicOnNhd u upperHalfPlaneSet)
     (h0 : ∀ z ∈ upperHalfPlaneSet, 0 ≤ u z) {ε : ℝ} (hε : 0 < ε) (hε1 : ε < 1) :
     ∫⁻ x : ℝ, ENNReal.ofReal (u (x + I)) ≤
@@ -426,8 +444,7 @@ theorem lintegral_le_tsum_rowSeq {u : ℂ → ℝ} (hu : HarmonicOnNhd u upperHa
     have hball : Metric.ball (rowSeq ε k) 1 ⊆ upperHalfPlaneSet := by
       intro z hz
       have h := (abs_im_le_norm (z - rowSeq ε k)).trans_lt (mem_ball_iff_norm.1 hz)
-      have him : (rowSeq ε k).im = 1 := by simp [rowSeq]
-      rw [sub_im, him, abs_lt] at h
+      rw [sub_im, rowSeq_im, abs_lt] at h
       change 0 < z.im
       linarith [h.1]
     have hle : ∀ x ∈ Ico (k • ε) ((k + 1) • ε),
@@ -460,6 +477,7 @@ theorem lintegral_le_tsum_rowSeq {u : ℂ → ℝ} (hu : HarmonicOnNhd u upperHa
     ← ENNReal.tsum_mul_left]
   exact Summable.tsum_le_tsum hcell CompleteLattice.summable CompleteLattice.summable
 
+/-- For the sequence `(i + ε k)`, `0 < ε < 1`, `c_J(Z) ≥ (4π/ε) (1 - ε) / (1 + ε) / |B_0(z_0)|`. -/
 theorem le_jonesConst_rowSeq {ε : ℝ} (hε : 0 < ε) (hε1 : ε < 1) :
     ENNReal.ofReal (4 * Real.pi / ε * ((1 - ε) / (1 + ε))) /
       ENNReal.ofReal (blaschkeAt (rowSeq ε) 0 (rowSeq ε 0)) ≤ jonesConst (rowSeq ε) := by
@@ -467,8 +485,7 @@ theorem le_jonesConst_rowSeq {ε : ℝ} (hε : 0 < ε) (hε1 : ε < 1) :
   rw [jonesConstOf_rowSeq]
   refine ENNReal.div_le_div_right ?_ _
   have : 0 < 1 - ε := by linarith
-  have h0 : ∀ z ∈ upperHalfPlaneSet, 0 ≤ u z := fun z hz ↦
-    (norm_nonneg _).trans (hg.isLeast.norm_le z hz)
+  have h0 : ∀ z ∈ upperHalfPlaneSet, 0 ≤ u z := fun _ hz ↦ hg.isLeast.nonneg hz
   have h := (four_pi_le_lintegral hg.differentiableOn hg.isLeast.harmonic hg.isLeast.norm_le
     hg.map_I).trans (lintegral_le_tsum_rowSeq hg.isLeast.harmonic h0 hε hε1)
   have hc : 0 < ε * (1 + ε) / (1 - ε) := by positivity
@@ -527,7 +544,7 @@ theorem chain_sharp :
         havinJonesConst Z ≤ k * havinConst Z} 2 := by
   have hI : IsSequence fun _ : Unit ↦ I :=
     ⟨Function.injective_of_subsingleton _, fun _ ↦ by simp⟩
-  obtain ⟨hH, hM, -, hHJ⟩ := one_point hI
+  obtain ⟨hH, hM, -, hHJ⟩ := characteristics_of_unique hI
   refine ⟨⟨fun ι _ Z hZ ↦ ?_, fun k hk ↦ ?_⟩, ⟨fun ι _ Z hZ ↦ ?_, fun k hk ↦ ?_⟩,
     ⟨fun ι _ Z hZ ↦ havinJonesConst_le_two_mul_havinConst hZ, fun k hk ↦ ?_⟩⟩
   · rw [one_mul]

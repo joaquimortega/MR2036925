@@ -28,12 +28,14 @@ namespace CI
 
 variable {ι : Type*} {Z : ι → ℂ}
 
+/-- The map `z ↦ (z - x) / y`, for `a = x + i y` with `y > 0`, preserves the upper half-plane. -/
 theorem toI_mem {a z : ℂ} (ha : 0 < a.im) (hz : z ∈ upperHalfPlaneSet) :
     toI a z ∈ upperHalfPlaneSet := by
   change 0 < (toI a z).im
   rw [toI, div_ofReal_im, sub_im, ofReal_im, sub_zero]
   exact div_pos hz ha
 
+/-- `CI.toI a` sends `a` to `i`. -/
 theorem toI_self {a : ℂ} (ha : 0 < a.im) : toI a a = I := by
   have h : a - (a.re : ℂ) = (a.im : ℂ) * I := by
     apply Complex.ext <;> simp
@@ -42,6 +44,8 @@ theorem toI_self {a : ℂ} (ha : 0 < a.im) : toI a a = I := by
 private lemma differentiable_toI (a : ℂ) : Differentiable ℂ (toI a) :=
   (differentiable_id.sub_const _).div_const _
 
+/-- `u ((z - x) / y)` is harmonic in the upper half-plane if `u` is, for `a = x + i y` with `y > 0`.
+-/
 theorem harmonicOnNhd_comp_toI {u : ℂ → ℝ} (hu : HarmonicOnNhd u upperHalfPlaneSet) {a : ℂ}
     (ha : 0 < a.im) : HarmonicOnNhd (fun z ↦ u (toI a z)) upperHalfPlaneSet := by
   obtain ⟨G, hG, hGu⟩ := exists_re_eq hu
@@ -92,13 +96,14 @@ theorem sum_mul_exp_neg_sum_le_one {κ : Type*} (S : Finset κ) (y t : κ → �
       rw [h3]; linarith
     linarith
 
-private lemma I_mem : I ∈ upperHalfPlaneSet := by
-  change 0 < I.im
-  simp
+/-- The least harmonic majorant of `|g|` is nonnegative. -/
+theorem IsLeastHarmonicMajorant.nonneg {g : ℂ → ℂ} {u : ℂ → ℝ} (h : IsLeastHarmonicMajorant g u)
+    {z : ℂ} (hz : z ∈ upperHalfPlaneSet) : 0 ≤ u z :=
+  (norm_nonneg _).trans (h.norm_le z hz)
 
-private lemma majorant_nonneg {g : ℂ → ℂ} {u : ℂ → ℝ} (hg : IsAdmissible g u) {a z : ℂ}
-    (ha : 0 < a.im) (hz : z ∈ upperHalfPlaneSet) : 0 ≤ u (toI a z) :=
-  (norm_nonneg _).trans (hg.isLeast.norm_le _ (toI_mem ha hz))
+/-- `u(i) ≥ 1` for the least harmonic majorant `u` of `|g|`, `g` admissible. -/
+theorem IsAdmissible.one_le_apply_I {g : ℂ → ℂ} {u : ℂ → ℝ} (hg : IsAdmissible g u) : 1 ≤ u I := by
+  simpa [hg.map_I] using hg.isLeast.norm_le I I_mem_upperHalfPlaneSet
 
 /-- The numbers `|B_j(z_j)|` are positive when `c_J(Z, g)` is finite. -/
 theorem blaschkeAt_pos_of_jonesConstOf_ne_top (hZ : IsSequence Z) {g : ℂ → ℂ} {u : ℂ → ℝ}
@@ -106,11 +111,11 @@ theorem blaschkeAt_pos_of_jonesConstOf_ne_top (hZ : IsSequence Z) {g : ℂ → �
   refine (blaschkeAt_nonneg Z j _).lt_of_ne fun h0 ↦ hc (top_unique ?_)
   refine le_trans ?_ (le_iSup _ j)
   refine le_trans ?_ (le_tsum _ ⟨j, le_rfl⟩)
-  have hu : 0 < u I := lt_of_lt_of_le (by simp [hg.map_I]) (hg.isLeast.norm_le I I_mem)
   simp only [toI_self (hZ.im_pos j), ← h0, ENNReal.ofReal_zero]
-  rw [ENNReal.div_zero (ENNReal.ofReal_pos.2 hu).ne']
+  rw [ENNReal.div_zero (ENNReal.ofReal_pos.2 (one_pos.trans_le hg.one_le_apply_I)).ne']
 
-/-- The function `U_n` of the paper is finite at `z_n`, with value at most `c_J(Z, g)`. -/
+/-- If `c_J(Z, g) < ∞`, the series `U_n(z) = ∑_{y_j ≤ y_n} u((z - x_j) / y_j) / |B_j(z_j)|`
+converges at `z_n`, with sum at most `c_J(Z, g)`. -/
 theorem summable_and_tsum_le_jonesConstOf (hZ : IsSequence Z) {g : ℂ → ℂ} {u : ℂ → ℝ}
     (hg : IsAdmissible g u) (hc : jonesConstOf Z u ≠ ∞) (n : ι) :
     Summable (fun j : {j // (Z j).im ≤ (Z n).im} ↦
@@ -120,7 +125,7 @@ theorem summable_and_tsum_le_jonesConstOf (hZ : IsSequence Z) {g : ℂ → ℂ} 
   set f : {j // (Z j).im ≤ (Z n).im} → ℝ :=
     fun j ↦ u (toI (Z j) (Z n)) / blaschkeAt Z j (Z j)
   have h0 : ∀ j, 0 ≤ f j := fun j ↦
-    div_nonneg (majorant_nonneg hg (hZ.im_pos _) (hZ.im_pos n)) (blaschkeAt_nonneg _ _ _)
+    div_nonneg (hg.isLeast.nonneg (toI_mem (hZ.im_pos _) (hZ.im_pos n))) (blaschkeAt_nonneg _ _ _)
   have hle : ∑' j, ENNReal.ofReal (f j) ≤ jonesConstOf Z u := by
     unfold jonesConstOf
     refine le_iSup_of_le n (le_of_eq (tsum_congr fun j ↦ ?_))
@@ -131,8 +136,9 @@ theorem summable_and_tsum_le_jonesConstOf (hZ : IsSequence Z) {g : ℂ → ℂ} 
   have h := ENNReal.toReal_mono hc hle
   rwa [ENNReal.tsum_toReal_eq fun _ ↦ ENNReal.ofReal_ne_top, tsum_congr hr] at h
 
-/-- The function `G_n = U_n + i V_n`: `U_n` converges in the whole half-plane and is the real part
-of a holomorphic function. -/
+/-- The function `G_n = U_n + i V_n`: if `c_J(Z, g) < ∞`, the series
+`U_n(z) = ∑_{y_j ≤ y_n} u((z - x_j) / y_j) / |B_j(z_j)|` converges in the whole upper half-plane,
+and its sum is the real part of a holomorphic function `G_n`. -/
 theorem exists_re_hasSum [Countable ι] (hZ : IsSequence Z) {g : ℂ → ℂ} {u : ℂ → ℝ}
     (hg : IsAdmissible g u) (hc : jonesConstOf Z u ≠ ∞) (n : ι) :
     ∃ G : ℂ → ℂ, DifferentiableOn ℂ G upperHalfPlaneSet ∧ ∀ z ∈ upperHalfPlaneSet,
@@ -141,7 +147,7 @@ theorem exists_re_hasSum [Countable ι] (hZ : IsSequence Z) {g : ℂ → ℂ} {u
   set v : {j // (Z j).im ≤ (Z n).im} → ℂ → ℝ :=
     fun j z ↦ u (toI (Z j) z) / blaschkeAt Z j (Z j) with hv
   have h0 : ∀ j, ∀ z ∈ upperHalfPlaneSet, 0 ≤ v j z := fun j z hz ↦
-    div_nonneg (majorant_nonneg hg (hZ.im_pos _) hz) (blaschkeAt_nonneg _ _ _)
+    div_nonneg (hg.isLeast.nonneg (toI_mem (hZ.im_pos _) hz)) (blaschkeAt_nonneg _ _ _)
   have hharm : ∀ j, HarmonicOnNhd (v j) upperHalfPlaneSet := by
     intro j z hz
     have h := (harmonicOnNhd_comp_toI hg.isLeast.harmonic (hZ.im_pos j) z hz).const_smul
@@ -152,7 +158,7 @@ theorem exists_re_hasSum [Countable ι] (hZ : IsSequence Z) {g : ℂ → ℂ} {u
     rwa [e]
   have hsum : ∀ z ∈ upperHalfPlaneSet, Summable fun j ↦ v j z := by
     intro z hz
-    obtain ⟨C, _, hC⟩ := exists_harnack z (Z n) hz (hZ.im_pos n)
+    obtain ⟨C, _, hC⟩ := exists_harnack hz (hZ.im_pos n)
     exact Summable.of_nonneg_of_le (fun j ↦ h0 j z hz) (fun j ↦ hC _ (hharm j) (h0 j))
       ((summable_and_tsum_le_jonesConstOf hZ hg hc n).1.mul_left C)
   choose H hH hHv using fun j ↦ exists_re_eq (hharm j)
@@ -186,7 +192,8 @@ theorem exists_re_hasSum [Countable ι] (hZ : IsSequence Z) {g : ℂ → ℂ} {u
   rw [e]
   exact (hsum z hz).hasSum
 
-/-- The partial sums of the moduli of the terms of the interpolation formula. -/
+/-- The partial sums of the moduli of the terms of the interpolation formula are at most
+`K e^{a c} / a`, with `c = c_J(Z, g)` and `|w_j| ≤ K`. -/
 private lemma sum_norm_jonesTerm_le (hZ : IsSequence Z) {g : ℂ → ℂ} {u : ℂ → ℝ}
     (hg : IsAdmissible g u) (hc : jonesConstOf Z u ≠ ∞) {B G : ι → ℂ → ℂ}
     (hB : ∀ j, ∀ z ∈ upperHalfPlaneSet, ‖B j z‖ = blaschkeAt Z j z)
@@ -197,11 +204,10 @@ private lemma sum_norm_jonesTerm_le (hZ : IsSequence Z) {g : ℂ → ℂ} {u : �
     ∑ j ∈ S, ‖w j * (B j z / B j (Z j)) * g (toI (Z j) z) *
       cexp (-a * (G j z - G j (Z j)))‖ ≤
       K * (Real.exp (a * (jonesConstOf Z u).toReal) / a) := by
-  classical
   set c := (jonesConstOf Z u).toReal
   set t : ι → ℝ := fun j ↦ a * (u (toI (Z j) z) / blaschkeAt Z j (Z j)) with ht
   have ht0 : ∀ j, 0 ≤ t j := fun j ↦ mul_nonneg ha.le
-    (div_nonneg (majorant_nonneg hg (hZ.im_pos _) hz) (blaschkeAt_nonneg _ _ _))
+    (div_nonneg (hg.isLeast.nonneg (toI_mem (hZ.im_pos _) hz)) (blaschkeAt_nonneg _ _ _))
   have key : ∀ j ∈ S, ‖w j * (B j z / B j (Z j)) * g (toI (Z j) z) *
       cexp (-a * (G j z - G j (Z j)))‖ ≤ K * (Real.exp (a * c) / a) *
         (t j * Real.exp (-∑ k ∈ S with (Z k).im ≤ (Z j).im, t k)) := by
@@ -212,7 +218,8 @@ private lemma sum_norm_jonesTerm_le (hZ : IsSequence Z) {g : ℂ → ℂ} {u : �
       exact (summable_and_tsum_le_jonesConstOf hZ hg hc j).2
     have hfil : ∑ k ∈ S with (Z k).im ≤ (Z j).im, t k ≤ a * (G j z).re := by
       have h := sum_le_hasSum (S.subtype fun k ↦ (Z k).im ≤ (Z j).im)
-        (fun k _ ↦ div_nonneg (majorant_nonneg hg (hZ.im_pos _) hz) (blaschkeAt_nonneg _ _ _))
+        (fun k _ ↦ div_nonneg (hg.isLeast.nonneg (toI_mem (hZ.im_pos _) hz))
+          (blaschkeAt_nonneg _ _ _))
         (hG j z hz)
       rw [Finset.sum_subtype_eq_sum_filter
         (f := fun k ↦ u (toI (Z k) z) / blaschkeAt Z k (Z k))] at h
@@ -232,7 +239,7 @@ private lemma sum_norm_jonesTerm_le (hZ : IsSequence Z) {g : ℂ → ℂ} {u : �
     calc ‖w j‖ * ‖B j z / B j (Z j)‖ * ‖g (toI (Z j) z)‖ * ‖cexp (-a * (G j z - G j (Z j)))‖
         ≤ K * (1 / blaschkeAt Z j (Z j)) * u (toI (Z j) z) *
           (Real.exp (a * c) * Real.exp (-∑ k ∈ S with (Z k).im ≤ (Z j).im, t k)) := by
-          have hu := majorant_nonneg hg (hZ.im_pos j) hz
+          have hu := hg.isLeast.nonneg (toI_mem (hZ.im_pos j) hz)
           gcongr
           exact hw j
       _ = _ := by
@@ -317,7 +324,7 @@ theorem interpConst_le_exp_mul_jonesConstOf [Countable ι] (hZ : IsSequence Z) {
   have h1 : 1 ≤ jonesConstOf Z u := by
     refine le_trans ?_ (le_iSup _ k)
     refine le_trans ?_ (le_tsum _ ⟨k, le_rfl⟩)
-    have hu : 1 ≤ u I := le_trans (by simp [hg.map_I]) (hg.isLeast.norm_le I I_mem)
+    have hu := hg.one_le_apply_I
     simp only [toI_self (hZ.im_pos k)]
     rw [ENNReal.le_div_iff_mul_le (Or.inr (ENNReal.ofReal_pos.2 (one_pos.trans_le hu)).ne')
       (Or.inr ENNReal.ofReal_ne_top), one_mul]

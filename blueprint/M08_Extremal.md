@@ -18,6 +18,8 @@ Read the findings for this module in `reviews/rv2_M07_M10.md`: corrected lemma n
 
 ## Implementation notes
 * Integrability of `log p`: `1/(1+t²) ≤ p/A ≤ 1`, and `log (1+t²) ≤ 4 (1+t²)^(1/4)`.
-* Monotonicity: `p(t)/A = sin(2s)/(2s)`, `s = arctan t`; `sin x / x` decreases by concavity of `sin` on `[0, π]`.
+* `p(t) = A sinc(2 arctan t)` for all `t` (`extremalModulus_eq_sinc`), with Mathlib's `Real.sinc`: positivity, `p ≤ A` and measurability are
+  immediate. Monotonicity: `sinc` decreases on `[0, π]` by concavity of `sin` (`antitoneOn_sinc`).
 * `integral_log`: first `∫_ℝ = 2 ∫_0^∞` (`integral_comp_abs`), then `t = tan s` on `(0, π/2)`.
 * `g₀ = O` (no division), and the Riemann sum without substitution (rv2, F6, F7).
+* The Riemann sum is `tsum_ofReal_le_lintegral_div`, stated for a general function and used again in M09.

@@ -16,7 +16,7 @@ Tau Ceti `UpperHalfPlane/Poisson/PositiveHarmonic.lean`).
   `V` (`Complex.differentiableOn_dslope`), `dslope s z₀ z₀ = deriv s z₀ ≠ 0`, hence `h = dslope f z₀ / dslope s z₀` near `z₀` (at `z ≠ z₀` near,
   `s z ≠ 0`). The product formula is clear in both cases.
 * **pdist** lemmas. `|z - w̄|² - |z - w|² = 4 im z im w`; `z ≠ w̄` as `im (z - w̄) > 0`; `|w - z̄| = |z - w̄|` by conjugation.
-* **norm_le_mul_pdist**. Division lemma with `s z = (z-a)/(z-ā)` (`s' (a) = 1/(a - ā) ≠ 0`, unique zero `a`) gives `h`. Bound: fix `z₀ ∈ U`. For the
+* **exists_eq_mul_sub_div_sub_conj**. Division lemma with `s z = (z-a)/(z-ā)` (`s' (a) = 1/(a - ā) ≠ 0`, unique zero `a`) gives `h`. Bound: fix `z₀ ∈ U`. For the
   Cayley transform `ψ(w) = (a - ā w)/(1 - w)`, `ψ : ball 0 1 → U`, with inverse `s`; `H = h∘ψ` satisfies `f∘ψ (w) = H(w) w`, `|f∘ψ| ≤ C`. For `|w| < r < 1`,
   maximum principle on `closedBall 0 r`: `|H| ≤ C/r`; let `r → 1`. (`Complex.norm_le_of_forall_mem_frontier_norm_le`.) Alternatively Mathlib's Schwarz
   lemma: `Complex.norm_dslope_le_div_of_mapsTo_ball` and variants (grep `Mathlib/Analysis/Complex/Schwarz.lean`).
@@ -35,5 +35,8 @@ Findings 2, 3 of `reviews/rv1_M01_M06.md` give compiled shorter proofs (`TauCeti
 
 ## Implementation notes
 Proved by the library route of the review (`TauCeti.montel`, `IsCompact.harnack_inequality`, `Complex.norm_dslope_le_div_of_mapsTo_ball`,
-`TauCeti.exists_differentiableOn_eqOn_exp_comp`); `mul_apply_mul_I_le` uses the Poisson representation as planned. `norm_le_mul_pdist`
-does not use `exists_eq_mul_of_simple_zeros`. `pdist_lt_one` is proved directly, as it precedes `one_sub_pdist_sq` in the file.
+`TauCeti.exists_differentiableOn_eqOn_exp_comp`); `mul_apply_mul_I_le` uses the Poisson representation as planned. `exists_eq_mul_sub_div_sub_conj`
+does not use `exists_eq_mul_of_simple_zeros`. 
+The facts on `pdist` and `ofDisc` that Tau Ceti has for bundled points (`UpperHalfPlane.discCoordinate`, `discCoordinateHomeomorph`:
+`sub_conj_ne_zero`, `pdist_lt_one`, `ofDisc_mem`, `ofDisc_div`) are deduced from there. Shared by the later modules: `norm_sub_conj_comm`,
+`norm_sub_conj_self`, `I_mem_upperHalfPlaneSet`, `ofReal_mul_I_mem_upperHalfPlaneSet`.

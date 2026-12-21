@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import InterpolationConstant.Duality
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # The extremal example `Z_γ = (i e^{k/γ})_{k ∈ ℤ}`
@@ -15,11 +16,12 @@ replace the comparison of the Blaschke product `B` with the function `F` in the 
 
 ## Implementation notes
 
-* `exists_antiperiodic` merges the two averaging steps of the paper: one Cesàro limit gives the
-  antiperiodicity, and the symmetrization `(φ₀ z + conj (φ₀ (-conj z))) / 2` then makes the function
-  real on the imaginary axis.
-* In `norm_mul_sinh_le_of_antiperiodic` the maximum principle is applied on the strips `|im ζ| ≤ η`
-  with `η < b`, followed by the limit `η → b`.
+* `exists_antiperiodic` merges the two averaging steps of the paper: one Cesàro limit
+  (`exists_antiperiodic_aux`) gives the antiperiodicity, and the symmetrization
+  `(φ₀ z + conj (φ₀ (-conj z))) / 2` then makes the function real on the imaginary axis.
+* In `norm_mul_sinh_le_of_antiperiodic` the function is divided by `sin (π (ζ - δ))`
+  (`exists_eq_mul_sin_of_antiperiodic`). The maximum principle (`norm_le_of_periodic_strip`) is
+  applied on the strips `|im ζ| ≤ η` with `η < b`, followed by the limit `η → b`.
 -/
 
 @[expose] public noncomputable section
@@ -29,6 +31,13 @@ open scoped ENNReal NNReal Topology ComplexConjugate
 
 namespace CI
 
+private lemma geomSeq_im (γ : ℝ) (k : ℤ) : (geomSeq γ k).im = Real.exp (k / γ) := by
+  rw [geomSeq, mul_I_im, ofReal_re]
+
+private lemma geomSeq_re (γ : ℝ) (k : ℤ) : (geomSeq γ k).re = 0 := by
+  rw [geomSeq, mul_I_re, ofReal_im, neg_zero]
+
+/-- `Z_γ` is a sequence of distinct points of the upper half-plane. -/
 theorem isSequence_geomSeq {γ : ℝ} (hγ : 0 < γ) : IsSequence (geomSeq γ) := by
   refine ⟨fun j k h ↦ ?_, fun j ↦ by simp [geomSeq, Real.exp_pos, -ofReal_exp]⟩
   have h' := congrArg Complex.im h
@@ -49,25 +58,17 @@ private lemma hasDerivAt_sinLog (γ : ℝ) {z : ℂ} (hz : z ∈ upperHalfPlaneS
     simpa using (hasDerivAt_id z).const_mul (-I)
   exact ((h.clog (neg_I_mul_mem_slitPlane hz)).const_mul _).csin
 
-theorem differentiableOn_sinLog (γ : ℝ) : DifferentiableOn ℂ (sinLog γ) upperHalfPlaneSet := by
-  exact fun z hz ↦ (hasDerivAt_sinLog γ hz).differentiableAt.differentiableWithinAt
-
-private lemma sin_eq_exp_sub (w : ℂ) :
-    Complex.sin w = (cexp (-w * I) - cexp (w * I)) * I / 2 := rfl
+/-- `sin (π γ log (-i z))` is holomorphic in the upper half-plane. -/
+theorem differentiableOn_sinLog (γ : ℝ) : DifferentiableOn ℂ (sinLog γ) upperHalfPlaneSet :=
+  fun _ hz ↦ (hasDerivAt_sinLog γ hz).differentiableAt.differentiableWithinAt
 
 private lemma norm_sin_le_cosh (w : ℂ) : ‖Complex.sin w‖ ≤ Real.cosh w.im := by
-  rw [sin_eq_exp_sub, norm_div, norm_mul, norm_I, mul_one, Complex.norm_two, Real.cosh_eq]
+  rw [Complex.sin, norm_div, norm_mul, norm_I, mul_one, Complex.norm_two, Real.cosh_eq]
   gcongr
   refine (norm_sub_le _ _).trans_eq ?_
   simp [Complex.norm_exp]
 
-private lemma sinh_im_le_norm_sin (w : ℂ) : |Real.sinh w.im| ≤ ‖Complex.sin w‖ := by
-  rw [sin_eq_exp_sub, norm_div, norm_mul, norm_I, mul_one, Complex.norm_two, Real.sinh_eq, abs_div,
-    abs_two]
-  gcongr
-  refine le_trans (le_of_eq ?_) (abs_norm_sub_norm_le _ _)
-  simp [Complex.norm_exp]
-
+/-- `|sin (π γ log (-i z))| ≤ cosh (π² γ / 2)` in the upper half-plane. -/
 theorem norm_sinLog_le {γ : ℝ} (hγ : 0 < γ) {z : ℂ} (hz : z ∈ upperHalfPlaneSet) :
     ‖sinLog γ z‖ ≤ Real.cosh (Real.pi ^ 2 * γ / 2) := by
   refine (norm_sin_le_cosh _).trans (Real.cosh_le_cosh.2 ?_)
@@ -91,9 +92,12 @@ private lemma pi_mul_log_neg_I_mul_geomSeq {γ : ℝ} (hγ : 0 < γ) (k : ℤ) :
   push_cast
   field_simp
 
+/-- `sin (π γ log (-i z))` vanishes on `Z_γ`. -/
 theorem sinLog_geomSeq {γ : ℝ} (hγ : 0 < γ) (k : ℤ) : sinLog γ (geomSeq γ k) = 0 := by
   rw [sinLog, pi_mul_log_neg_I_mul_geomSeq hγ, Complex.sin_int_mul_pi]
 
+/-- At the points `z = z_k` of `Z_γ` the derivative of `S(z) = sin (π γ log (-i z))` satisfies
+`Im z |S'(z)| = π γ`. -/
 theorem im_mul_norm_deriv_sinLog {γ : ℝ} (hγ : 0 < γ) (k : ℤ) :
     (geomSeq γ k).im * ‖deriv (sinLog γ) (geomSeq γ k)‖ = Real.pi * γ := by
   have hz := (isSequence_geomSeq hγ).im_pos k
@@ -113,23 +117,21 @@ private lemma geomSeq_add (γ : ℝ) (j k : ℤ) :
   push_cast
   ring_nf
 
+/-- The pseudohyperbolic distance is invariant under real dilations. -/
 private lemma pdist_ofReal_mul {q : ℝ} (hq : q ≠ 0) (z w : ℂ) :
     pdist (q * z) (q * w) = pdist z w := by
   rw [pdist, pdist, map_mul, conj_ofReal, ← mul_sub, ← mul_sub,
     mul_div_mul_left _ _ (ofReal_ne_zero.2 hq)]
 
-/-- `|B_k(z_k)|` does not depend on `k`. -/
+/-- For `Z_γ` the number `|B_k(z_k)|` does not depend on `k`. -/
 theorem blaschkeAt_geomSeq (γ : ℝ) (k : ℤ) :
     blaschkeAt (geomSeq γ) k (geomSeq γ k) = blaschkeAt (geomSeq γ) 0 (geomSeq γ 0) := by
-  let e : {l : ℤ // l ≠ 0} ≃ {l : ℤ // l ≠ k} :=
-    (Equiv.addRight k).subtypeEquiv fun l ↦ by simp
-  rw [blaschkeAt, blaschkeAt, ← e.tprod_eq]
-  refine tprod_congr fun l ↦ ?_
-  have he : (e l : ℤ) = l + k := rfl
-  have hk : geomSeq γ k = (Real.exp (k / γ) : ℂ) * geomSeq γ 0 := by
-    rw [← geomSeq_add, zero_add]
-  rw [he, geomSeq_add, hk, pdist_ofReal_mul (Real.exp_pos _).ne']
+  have h : ∀ l, geomSeq γ (Equiv.addRight k l) = (Real.exp (k / γ) : ℂ) * geomSeq γ l := fun l ↦
+    geomSeq_add γ l k
+  simpa using blaschkeAt_apply_equiv (geomSeq γ) (Equiv.addRight k)
+    (fun l m ↦ by rw [h, h, pdist_ofReal_mul (Real.exp_pos _).ne']) 0
 
+/-- The lower bound `|B_0(z_0)| ≥ 2 π γ / cosh (π² γ / 2)` for `Z_γ`. -/
 theorem div_cosh_le_blaschkeAt_geomSeq {γ : ℝ} (hγ : 0 < γ) :
     2 * Real.pi * γ / Real.cosh (Real.pi ^ 2 * γ / 2) ≤
       blaschkeAt (geomSeq γ) 0 (geomSeq γ 0) := by
@@ -146,15 +148,14 @@ private lemma sum_neg_one_pow_mul_add (g : ℕ → ℂ) (n : ℕ) :
     rw [Finset.sum_range_succ, ih, pow_succ]
     ring
 
-/-- Averaging: a problem with data `(-1)^k` on `Z_γ` that has a solution bounded by `C` has one that
-is antiperiodic and real on the imaginary axis. -/
-theorem exists_antiperiodic {γ C : ℝ} {f : ℂ → ℂ}
+/-- The Cesàro means `(m + 1)⁻¹ ∑_{k ≤ m} (-1)^k f(q^k z)`, `q = e^{1/γ}`, of a solution `f` of the
+problem with data `(-1)^k` on `Z_γ` have a limit point `φ` with `φ(q z) = -φ(z)` and `φ(i) = 1`. -/
+private lemma exists_antiperiodic_aux {γ C : ℝ} {f : ℂ → ℂ}
     (hf : DifferentiableOn ℂ f upperHalfPlaneSet) (hC : ∀ z ∈ upperHalfPlaneSet, ‖f z‖ ≤ C)
     (hfZ : ∀ k : ℤ, f (geomSeq γ k) = (-1) ^ k) :
     ∃ φ : ℂ → ℂ, DifferentiableOn ℂ φ upperHalfPlaneSet ∧
       (∀ z ∈ upperHalfPlaneSet, ‖φ z‖ ≤ C) ∧
-      (∀ z ∈ upperHalfPlaneSet, φ (Real.exp (1 / γ) * z) = -φ z) ∧
-      (∀ y : ℝ, 0 < y → (φ (y * I)).im = 0) ∧ φ I = 1 := by
+      (∀ z ∈ upperHalfPlaneSet, φ (Real.exp (1 / γ) * z) = -φ z) ∧ φ I = 1 := by
   set q : ℝ := Real.exp (1 / γ) with hq
   have hq0 : 0 < q := Real.exp_pos _
   have hmem : ∀ (k : ℕ), ∀ z ∈ upperHalfPlaneSet, (q : ℂ) ^ k * z ∈ upperHalfPlaneSet := by
@@ -213,12 +214,23 @@ theorem exists_antiperiodic {γ C : ℝ} {f : ℂ → ℂ}
     fun z hz ↦ hlim.tendsto_at hz
   have hqmem : ∀ z ∈ upperHalfPlaneSet, (q : ℂ) * z ∈ upperHalfPlaneSet := fun z hz ↦ by
     simpa using hmem 1 z hz
-  have hanti : ∀ z ∈ upperHalfPlaneSet, φ₀ (q * z) = -φ₀ z := fun z hz ↦
-    eq_neg_of_add_eq_zero_left <| tendsto_nhds_unique
+  refine ⟨φ₀, hd, hb, fun z hz ↦ ?_, ?_⟩
+  · exact eq_neg_of_add_eq_zero_left <| tendsto_nhds_unique
       ((hpt _ (hqmem z hz)).add (hpt z hz)) ((hFq z hz).comp hσ.tendsto_atTop)
-  have hI : I ∈ upperHalfPlaneSet := by simp [upperHalfPlaneSet]
-  have hφI : φ₀ I = 1 :=
-    tendsto_nhds_unique (hpt I hI) (by simp only [hFI, tendsto_const_nhds])
+  · exact tendsto_nhds_unique (hpt I I_mem_upperHalfPlaneSet)
+      (by simp only [hFI, tendsto_const_nhds])
+
+/-- Averaging: if the problem with data `(-1)^k` on `Z_γ` has a holomorphic solution `f` with
+`|f| ≤ C`, then there is a holomorphic `φ` with `|φ| ≤ C`, `φ(e^{1/γ} z) = -φ(z)` and `φ(i) = 1`
+that is real on the imaginary axis. -/
+theorem exists_antiperiodic {γ C : ℝ} {f : ℂ → ℂ}
+    (hf : DifferentiableOn ℂ f upperHalfPlaneSet) (hC : ∀ z ∈ upperHalfPlaneSet, ‖f z‖ ≤ C)
+    (hfZ : ∀ k : ℤ, f (geomSeq γ k) = (-1) ^ k) :
+    ∃ φ : ℂ → ℂ, DifferentiableOn ℂ φ upperHalfPlaneSet ∧
+      (∀ z ∈ upperHalfPlaneSet, ‖φ z‖ ≤ C) ∧
+      (∀ z ∈ upperHalfPlaneSet, φ (Real.exp (1 / γ) * z) = -φ z) ∧
+      (∀ y : ℝ, 0 < y → (φ (y * I)).im = 0) ∧ φ I = 1 := by
+  obtain ⟨φ₀, hd, hb, hanti, hφI⟩ := exists_antiperiodic_aux hf hC hfZ
   have hrefl : ∀ z ∈ upperHalfPlaneSet, -conj z ∈ upperHalfPlaneSet := fun z hz ↦ by
     simpa [upperHalfPlaneSet] using hz
   have hop : IsOpen upperHalfPlaneSet := isOpen_upperHalfPlaneSet
@@ -235,7 +247,8 @@ theorem exists_antiperiodic {γ C : ℝ} {f : ℂ → ℂ}
     rw [RCLike.norm_conj]
     exact hb _ (hrefl z hz)
   · intro z hz
-    have h : -conj ((q : ℂ) * z) = q * -conj z := by rw [map_mul, conj_ofReal, mul_neg]
+    have h : -conj ((Real.exp (1 / γ) : ℂ) * z) = Real.exp (1 / γ) * -conj z := by
+      rw [map_mul, conj_ofReal, mul_neg]
     simp only [h, hanti z hz, hanti _ (hrefl z hz), map_neg]
     ring
   · intro y _
@@ -246,11 +259,15 @@ theorem exists_antiperiodic {γ C : ℝ} {f : ℂ → ℂ}
     simp only [h, hφI, map_one]
     norm_num
 
-/-- An antiperiodic function in a strip that vanishes at `δ + ℤ`, compared with `sin π(ζ - δ)`. -/
-theorem norm_mul_sinh_le_of_antiperiodic {b C δ : ℝ} (hb : 0 < b) {Φ : ℂ → ℂ}
-    (hΦ : DifferentiableOn ℂ Φ {ζ | |ζ.im| < b}) (hC : ∀ ζ, |ζ.im| < b → ‖Φ ζ‖ ≤ C)
-    (hper : ∀ ζ, |ζ.im| < b → Φ (ζ + 1) = -Φ ζ) (h0 : Φ δ = 0) (x : ℝ) :
-    ‖Φ x‖ * Real.sinh (Real.pi * b) ≤ C := by
+/-- Division by the sine: a holomorphic function `Φ` in the strip `|Im ζ| < b` with
+`Φ(ζ + 1) = -Φ(ζ)` and `Φ(δ) = 0` is `Φ(ζ) = H(ζ) sin (π (ζ - δ))`, with `H` holomorphic in the
+strip and of period `1`. -/
+private lemma exists_eq_mul_sin_of_antiperiodic {b δ : ℝ} (hb : 0 < b) {Φ : ℂ → ℂ}
+    (hΦ : DifferentiableOn ℂ Φ {ζ | |ζ.im| < b})
+    (hper : ∀ ζ, |ζ.im| < b → Φ (ζ + 1) = -Φ ζ) (h0 : Φ δ = 0) :
+    ∃ H : ℂ → ℂ, DifferentiableOn ℂ H {ζ | |ζ.im| < b} ∧
+      (∀ ζ, |ζ.im| < b → Φ ζ = H ζ * Complex.sin (Real.pi * (ζ - δ))) ∧
+      ∀ n : ℤ, ∀ ζ, |ζ.im| < b → H (ζ + n) = H ζ := by
   set V : Set ℂ := {ζ | |ζ.im| < b} with hV
   have hVo : IsOpen V := isOpen_lt (continuous_abs.comp continuous_im) continuous_const
   set s : ℂ → ℂ := fun ζ ↦ Complex.sin (Real.pi * (ζ - δ)) with hs
@@ -314,67 +331,84 @@ theorem norm_mul_sinh_le_of_antiperiodic {b C δ : ℝ} (hb : 0 < b) {Φ : ℂ �
       (hHc _ (hmem1 ζ h)).comp (f := fun w : ℂ ↦ w + 1) (by fun_prop)
     exact tendsto_nhds_unique (h3.tendsto.mono_left nhdsWithin_le_nhds)
       (((hHc ζ h).tendsto.mono_left nhdsWithin_le_nhds).congr' (hev.mono fun _ h ↦ h.symm))
-  have hHn : ∀ n : ℤ, ∀ ζ ∈ V, H (ζ + n) = H ζ := by
-    intro n ζ h
-    induction n using Int.induction_on with
-    | zero => simp
-    | succ n ih =>
-      rw [Int.cast_add, Int.cast_one, ← add_assoc, hH1 _ (hmemV ζ n h), ih]
-    | pred n ih =>
-      have := hH1 _ (hmemV ζ (-n - 1) h)
-      have e : ζ + ((-n - 1 : ℤ) : ℂ) + 1 = ζ + ((-n : ℤ) : ℂ) := by
-        push_cast
-        ring
-      rw [e] at this
-      rw [← this, ih]
+  refine ⟨H, hHd, hH, fun n ζ h ↦ ?_⟩
+  induction n using Int.induction_on with
+  | zero => simp
+  | succ n ih =>
+    rw [Int.cast_add, Int.cast_one, ← add_assoc, hH1 _ (hmemV ζ n h), ih]
+  | pred n ih =>
+    have := hH1 _ (hmemV ζ (-n - 1) h)
+    have e : ζ + ((-n - 1 : ℤ) : ℂ) + 1 = ζ + ((-n : ℤ) : ℂ) := by
+      push_cast
+      ring
+    rw [e] at this
+    rw [← this, ih]
+
+/-- The maximum principle for a periodic function: if `H` is holomorphic in the strip `|Im ζ| < b`,
+of period `1`, and `|H| ≤ D` on the lines `|Im ζ| = η`, `0 < η < b`, then `|H| ≤ D` for
+`|Im ζ| ≤ η`. -/
+private lemma norm_le_of_periodic_strip {b η D : ℝ} (hη : 0 < η) (hηb : η < b) {H : ℂ → ℂ}
+    (hHd : DifferentiableOn ℂ H {ζ | |ζ.im| < b})
+    (hHn : ∀ n : ℤ, ∀ ζ, |ζ.im| < b → H (ζ + n) = H ζ) (hedge : ∀ ζ : ℂ, |ζ.im| = η → ‖H ζ‖ ≤ D)
+    {z : ℂ} (hz : |z.im| ≤ η) : ‖H z‖ ≤ D := by
+  have hsub : ∀ ζ : ℂ, ζ.im ∈ Icc (-η) η → |ζ.im| < b := fun ζ h ↦ (abs_le.2 h).trans_lt hηb
+  have hVo : IsOpen {ζ : ℂ | |ζ.im| < b} :=
+    isOpen_lt (continuous_abs.comp continuous_im) continuous_const
+  have hKc : IsCompact (Icc (0 : ℝ) 1 ×ℂ Icc (-η) η) := isCompact_Icc.reProdIm isCompact_Icc
+  obtain ⟨M, hM⟩ := hKc.exists_bound_of_continuousOn (f := H)
+    (fun ζ h ↦
+      (hHd.differentiableAt (hVo.mem_nhds (hsub ζ h.2))).continuousAt.continuousWithinAt)
+  have hbdd : ∀ ζ : ℂ, ζ.im ∈ Icc (-η) η → ‖H ζ‖ ≤ M := by
+    intro ζ h
+    have hmem : ζ + (-⌊ζ.re⌋ : ℤ) ∈ Icc (0 : ℝ) 1 ×ℂ Icc (-η) η := by
+      refine ⟨?_, by simpa using h⟩
+      have := Int.floor_le ζ.re
+      have := Int.lt_floor_add_one ζ.re
+      simp only [mem_preimage, add_re, Int.cast_neg, neg_re, intCast_re, mem_Icc]
+      constructor <;> linarith
+    rw [← hHn (-⌊ζ.re⌋) ζ (hsub ζ h)]
+    exact hM _ hmem
+  refine PhragmenLindelof.horizontal_strip (a := -η) (b := η) ?_ ?_ (fun ζ h ↦ hedge ζ ?_)
+    (fun ζ h ↦ hedge ζ ?_) (abs_le.1 hz).1 (abs_le.1 hz).2
+  · refine DifferentiableOn.diffContOnCl (hHd.mono ?_)
+    refine (closure_minimal (t := Complex.im ⁻¹' Icc (-η) η) (preimage_mono Ioo_subset_Icc_self)
+      (isClosed_Icc.preimage Complex.continuous_im)).trans fun ζ h ↦ hsub ζ h
+  · refine ⟨0, div_pos Real.pi_pos (by linarith), 0, ?_⟩
+    refine Asymptotics.IsBigO.of_bound M (Eventually.filter_mono inf_le_right ?_)
+    refine eventually_principal.2 fun ζ h ↦ ?_
+    simpa using hbdd ζ (Ioo_subset_Icc_self h)
+  · rw [h, abs_neg, abs_of_pos hη]
+  · rw [h, abs_of_pos hη]
+
+/-- An antiperiodic function in a strip that vanishes at a real point: if `Φ` is holomorphic with
+`|Φ| ≤ C` in the strip `|Im ζ| < b`, `Φ(ζ + 1) = -Φ(ζ)` and `Φ(δ) = 0`, then
+`|Φ(x)| sinh (π b) ≤ C` for all real `x`. -/
+theorem norm_mul_sinh_le_of_antiperiodic {b C δ : ℝ} (hb : 0 < b) {Φ : ℂ → ℂ}
+    (hΦ : DifferentiableOn ℂ Φ {ζ | |ζ.im| < b}) (hC : ∀ ζ, |ζ.im| < b → ‖Φ ζ‖ ≤ C)
+    (hper : ∀ ζ, |ζ.im| < b → Φ (ζ + 1) = -Φ ζ) (h0 : Φ δ = 0) (x : ℝ) :
+    ‖Φ x‖ * Real.sinh (Real.pi * b) ≤ C := by
+  obtain ⟨H, hHd, hH, hHn⟩ := exists_eq_mul_sin_of_antiperiodic hb hΦ hper h0
   have key : ∀ η ∈ Ioo 0 b, ‖Φ x‖ * Real.sinh (Real.pi * η) ≤ C := by
     rintro η ⟨hη, hηb⟩
     have hsinh : 0 < Real.sinh (Real.pi * η) := Real.sinh_pos_iff.2 (mul_pos Real.pi_pos hη)
-    have hsub : ∀ ζ : ℂ, ζ.im ∈ Icc (-η) η → ζ ∈ V := fun ζ h ↦
-      (abs_le.2 h).trans_lt hηb
-    have hKc : IsCompact (Icc (0 : ℝ) 1 ×ℂ Icc (-η) η) := isCompact_Icc.reProdIm isCompact_Icc
-    obtain ⟨M, hM⟩ := hKc.exists_bound_of_continuousOn (f := H)
-      (fun ζ h ↦ (hHc ζ (hsub ζ h.2)).continuousWithinAt)
-    have hbdd : ∀ ζ : ℂ, ζ.im ∈ Icc (-η) η → ‖H ζ‖ ≤ M := by
-      intro ζ h
-      have hmem : ζ + (-⌊ζ.re⌋ : ℤ) ∈ Icc (0 : ℝ) 1 ×ℂ Icc (-η) η := by
-        refine ⟨?_, by simpa using h⟩
-        have := Int.floor_le ζ.re
-        have := Int.lt_floor_add_one ζ.re
-        simp only [mem_preimage, add_re, Int.cast_neg, neg_re, intCast_re, mem_Icc]
-        constructor <;> linarith
-      rw [← hHn (-⌊ζ.re⌋) ζ (hsub ζ h)]
-      exact hM _ hmem
     have hedge : ∀ ζ : ℂ, |ζ.im| = η → ‖H ζ‖ ≤ C / Real.sinh (Real.pi * η) := by
       intro ζ h
-      have hζ : ζ ∈ V := by
-        change |ζ.im| < b
-        rwa [h]
-      have hsge : Real.sinh (Real.pi * η) ≤ ‖s ζ‖ := by
-        refine le_trans (le_of_eq ?_) (sinh_im_le_norm_sin _)
+      have hζ : |ζ.im| < b := by rwa [h]
+      have hsge : Real.sinh (Real.pi * η) ≤ ‖Complex.sin (Real.pi * (ζ - δ))‖ := by
+        refine le_trans (le_of_eq ?_) (Complex.abs_sinh_im_le_norm_sin _)
         rw [im_ofReal_mul, sub_im, ofReal_im, sub_zero, Real.abs_sinh, abs_mul,
           abs_of_pos Real.pi_pos, h]
       rw [le_div_iff₀ hsinh]
-      calc ‖H ζ‖ * Real.sinh (Real.pi * η) ≤ ‖H ζ‖ * ‖s ζ‖ := by gcongr
+      calc ‖H ζ‖ * Real.sinh (Real.pi * η) ≤
+          ‖H ζ‖ * ‖Complex.sin (Real.pi * (ζ - δ))‖ := by gcongr
         _ = ‖Φ ζ‖ := by rw [hH ζ hζ, norm_mul]
         _ ≤ C := hC ζ hζ
-    have hx : ‖H x‖ ≤ C / Real.sinh (Real.pi * η) := by
-      refine PhragmenLindelof.horizontal_strip (a := -η) (b := η) ?_ ?_ (fun ζ h ↦ hedge ζ ?_)
-        (fun ζ h ↦ hedge ζ ?_) (by simpa using hη.le) (by simpa using hη.le)
-      · refine DifferentiableOn.diffContOnCl (hHd.mono ?_)
-        refine (closure_minimal (t := Complex.im ⁻¹' Icc (-η) η) (preimage_mono Ioo_subset_Icc_self)
-          (isClosed_Icc.preimage Complex.continuous_im)).trans fun ζ h ↦ hsub ζ h
-      · refine ⟨0, div_pos Real.pi_pos (by linarith), 0, ?_⟩
-        refine Asymptotics.IsBigO.of_bound M (Eventually.filter_mono inf_le_right ?_)
-        refine eventually_principal.2 fun ζ h ↦ ?_
-        simpa using hbdd ζ (Ioo_subset_Icc_self h)
-      · rw [h, abs_neg, abs_of_pos hη]
-      · rw [h, abs_of_pos hη]
-    have hxV : (x : ℂ) ∈ V := by simpa [hV] using hb
-    have hsx : ‖s x‖ ≤ 1 := by
+    have hx : ‖H x‖ ≤ C / Real.sinh (Real.pi * η) :=
+      norm_le_of_periodic_strip hη hηb hHd hHn hedge (by simpa using hη.le)
+    have hsx : ‖Complex.sin (Real.pi * (x - δ))‖ ≤ 1 := by
       refine (norm_sin_le_cosh _).trans_eq ?_
       simp
-    rw [← le_div_iff₀ hsinh, hH _ hxV, norm_mul]
+    rw [← le_div_iff₀ hsinh, hH _ (by simpa using hb), norm_mul]
     exact (mul_le_of_le_one_right (norm_nonneg _) hsx).trans hx
   have ht : Tendsto (fun η ↦ ‖Φ x‖ * Real.sinh (Real.pi * η)) (𝓝[<] b)
       (𝓝 (‖Φ x‖ * Real.sinh (Real.pi * b))) :=
@@ -434,12 +468,6 @@ theorem sinh_le_interpConst_geomSeq {γ : ℝ} (hγ : 0 < γ) :
   rw [hΦ0, norm_one, one_mul, show Real.pi * b = Real.pi ^ 2 * γ / 2 by rw [hbdef]; ring] at h
   exact (ENNReal.ofReal_le_ofReal h).trans_eq (ENNReal.ofReal_toReal hM)
 
-private lemma geomSeq_im (γ : ℝ) (k : ℤ) : (geomSeq γ k).im = Real.exp (k / γ) := by
-  rw [geomSeq, mul_I_im, ofReal_re]
-
-private lemma geomSeq_re (γ : ℝ) (k : ℤ) : (geomSeq γ k).re = 0 := by
-  rw [geomSeq, mul_I_re, ofReal_im, neg_zero]
-
 /-- The common form of the characteristics of `Z_γ`: the inner sum does not depend on `n`. -/
 private lemma iSup_tsum_geomSeq {γ : ℝ} (hγ : 0 < γ) (F : ℤ → ℤ → ℝ) (a : ℕ → ℝ)
     (hF : ∀ (n : ℤ) (k : ℕ), F n (n - k) = a k) :
@@ -462,6 +490,8 @@ private lemma iSup_tsum_geomSeq {γ : ℝ} (hγ : 0 < γ) (F : ℤ → ℤ → �
   have he : (e k : ℤ) = n - k := rfl
   rw [he, hF, blaschkeAt_geomSeq, div_eq_mul_inv]
 
+/-- `c_J(Z_γ, g) = (∑_{k ≥ 0} u(i e^{k/γ})) / |B_0(z_0)|`, `u` being the least harmonic majorant of
+`|g|`. -/
 theorem jonesConstOf_geomSeq {γ : ℝ} (hγ : 0 < γ) (u : ℂ → ℝ) :
     jonesConstOf (geomSeq γ) u =
       (∑' k : ℕ, ENNReal.ofReal (u ((Real.exp (k / γ) : ℂ) * I))) /
@@ -474,6 +504,7 @@ theorem jonesConstOf_geomSeq {γ : ℝ} (hγ : 0 < γ) (u : ℂ → ℝ) :
   rw [toI, geomSeq_re, geomSeq_im, ofReal_zero, sub_zero, geomSeq, h, Real.exp_add, ofReal_mul,
     mul_right_comm, mul_div_cancel_right₀ _ (ofReal_ne_zero.2 (Real.exp_pos _).ne')]
 
+/-- `c_HJ(Z_γ) = (∑_{k ≥ 0} 4 / (e^{k/γ} + 1)) / |B_0(z_0)|`. -/
 theorem havinJonesConst_geomSeq {γ : ℝ} (hγ : 0 < γ) :
     havinJonesConst (geomSeq γ) =
       (∑' k : ℕ, ENNReal.ofReal (4 / (Real.exp (k / γ) + 1))) /
@@ -498,7 +529,8 @@ theorem havinJonesConst_geomSeq {γ : ℝ} (hγ : 0 < γ) :
   field_simp
   ring
 
-/-- The Riemann sum in the computation of `c_HJ(Z_γ)`. -/
+/-- The Riemann sum in the computation of `c_HJ(Z_γ)`:
+`4 γ log 2 ≤ ∑_{k ≥ 0} 4 / (e^{k/γ} + 1) ≤ 2 + 4 γ log 2`. -/
 theorem tsum_four_div_exp_add_one {γ : ℝ} (hγ : 0 < γ) :
     ENNReal.ofReal (4 * γ * Real.log 2) ≤
         ∑' k : ℕ, ENNReal.ofReal (4 / (Real.exp (k / γ) + 1)) ∧

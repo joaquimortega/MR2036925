@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import InterpolationConstant.Jones
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Boundary.Density
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Boundary.Function
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Uniqueness
@@ -29,16 +30,7 @@ open TauCeti
 
 variable {ι : Type*} {Z : ι → ℂ}
 
-/-- A Poisson-finite measure is σ-finite. -/
-private theorem sigmaFinite_of_isPoissonFinite {ν : Measure ℝ} (hν : IsPoissonFinite ν) :
-    SigmaFinite ν := by
-  refine ⟨⟨⟨fun n : ℕ ↦ {x : ℝ | (1 : ℝ) / (n + 1) ≤ (1 + x ^ 2)⁻¹}, fun _ ↦ trivial,
-    fun n ↦ ((isPoissonFinite_iff ν).1 hν).measure_ge_lt_top (by positivity), ?_⟩⟩⟩
-  refine eq_univ_of_forall fun x ↦ mem_iUnion.2 ?_
-  obtain ⟨n, hn⟩ := exists_nat_one_div_lt (show (0 : ℝ) < (1 + x ^ 2)⁻¹ by positivity)
-  exact ⟨n, hn.le⟩
-
-/-- The semigroup property of the Poisson kernel. -/
+/-- The semigroup property of the Poisson kernel: `∫ P(z, t) P(t + iδ, s) dt = P(z + iδ, s)`. -/
 private theorem lintegral_poissonKernel_mul_poissonKernel {δ : ℝ} (hδ : 0 < δ) (s : ℝ) {z : ℂ}
     (hz : z ∈ upperHalfPlaneSet) :
     ∫⁻ t : ℝ, ENNReal.ofReal (upperHalfPlanePoissonKernel z t) *
@@ -92,18 +84,18 @@ private theorem lintegral_poissonKernel_mul_poissonKernel {δ : ℝ} (hδ : 0 < 
   refine lintegral_congr fun t ↦ ?_
   rw [mul_comm, ENNReal.ofReal_mul (hnn t)]
 
-/-- A positive harmonic function dominates the Poisson integral of its values on a horizontal
-line. -/
+/-- A nonnegative harmonic function `v` dominates the Poisson integral of its values on a horizontal
+line: `∫ P(z, t) v(t + iδ) dt ≤ v(z + iδ)`, and the integral converges. -/
 theorem integral_poissonKernel_mul_le {v : ℂ → ℝ} (hv : HarmonicOnNhd v upperHalfPlaneSet)
     (h0 : ∀ z ∈ upperHalfPlaneSet, 0 ≤ v z) {δ : ℝ} (hδ : 0 < δ) {z : ℂ}
     (hz : z ∈ upperHalfPlaneSet) :
     Integrable (fun t : ℝ ↦ TauCeti.upperHalfPlanePoissonKernel z t * v (t + δ * I)) ∧
       ∫ t : ℝ, TauCeti.upperHalfPlanePoissonKernel z t * v (t + δ * I) ≤ v (z + δ * I) := by
   obtain ⟨c, ν, hc, hν, hrep⟩ := exists_eq_mul_im_add_upperHalfPlanePoissonIntegral hv h0
-  have := sigmaFinite_of_isPoissonFinite hν
+  have := hν.isFiniteMeasureOnCompacts
   have hzim : 0 < z.im := hz
-  have hw : ∀ t : ℝ, (t : ℂ) + δ * I ∈ upperHalfPlaneSet := fun t ↦ by
-    simpa [upperHalfPlaneSet] using hδ
+  have hw : ∀ t : ℝ, (t : ℂ) + δ * I ∈ upperHalfPlaneSet := fun t ↦
+    add_mul_I_mem_upperHalfPlaneSet t hδ
   have hzδ : z + δ * I ∈ upperHalfPlaneSet := by
     simpa [upperHalfPlaneSet] using add_pos hzim hδ
   have hP : ∀ t s : ℝ, 0 ≤ upperHalfPlanePoissonKernel (t + δ * I) s := fun t s ↦
@@ -168,7 +160,7 @@ theorem integral_poissonKernel_mul_le {v : ℂ → ℝ} (hv : HarmonicOnNhd v up
   exact hle
 
 /-- The least harmonic majorant of `|g|`, for `g` bounded and holomorphic, is the Poisson integral
-of the modulus `p` of its boundary values. -/
+of the modulus `p` of its vertical boundary values. -/
 theorem isLeastHarmonicMajorant_of_bounded {g : ℂ → ℂ} {C : ℝ}
     (hg : DifferentiableOn ℂ g upperHalfPlaneSet) (hC : ∀ z ∈ upperHalfPlaneSet, ‖g z‖ ≤ C)
     {p : ℝ → ℝ} (hp : ∀ᵐ t : ℝ, Tendsto (fun y : ℝ ↦ ‖g (t + y * I)‖) (𝓝[>] 0) (𝓝 (p t))) :
@@ -208,13 +200,13 @@ theorem isLeastHarmonicMajorant_of_bounded {g : ℂ → ℂ} {C : ℝ}
     refine (norm_integral_le_integral_norm _).trans_eq (integral_congr_ae ?_)
     filter_upwards [hpg] with t ht
     rw [norm_smul, Real.norm_of_nonneg (upperHalfPlanePoissonKernel_nonneg (le_of_lt hz) t), ht]
-  · set δ : ℕ → ℝ := fun n ↦ 1 / (n + 1) 
+  · set δ : ℕ → ℝ := fun n ↦ 1 / (n + 1)
     have hδ : ∀ n, 0 < δ n := fun n ↦ by positivity
     have hδ0 : Tendsto δ atTop (𝓝[>] 0) :=
       tendsto_nhdsWithin_iff.2
         ⟨tendsto_one_div_add_atTop_nhds_zero_nat, .of_forall hδ⟩
-    have hw : ∀ n (t : ℝ), (t : ℂ) + δ n * I ∈ upperHalfPlaneSet := fun n t ↦ by
-      simpa [upperHalfPlaneSet] using hδ n
+    have hw : ∀ n (t : ℝ), (t : ℂ) + δ n * I ∈ upperHalfPlaneSet := fun n t ↦
+      add_mul_I_mem_upperHalfPlaneSet t (hδ n)
     have hPz : ∀ t : ℝ, 0 ≤ upperHalfPlanePoissonKernel z t :=
       upperHalfPlanePoissonKernel_nonneg (le_of_lt hz)
     have hPint := isPoissonFinite_volume.integrable_upperHalfPlanePoissonKernel z
@@ -245,26 +237,17 @@ theorem isLeastHarmonicMajorant_of_bounded {g : ℂ → ℂ} {C : ℝ}
     exact (integral_mono ((hPint.mul_const C).mono' (hgm n) (.of_forall (hbound n))) hvi
       fun t ↦ mul_le_mul_of_nonneg_left (hgv _ (hw n t)) (hPz t)).trans hvle
 
-/-- The least harmonic majorant of `4 / |z + i|²` is `4 (y + 1) / |z + i|²`. -/
+/-- The function `g(z) = -4 / (z + i)²` is admissible, and the least harmonic majorant of `|g|` is
+`4 (y + 1) / |z + i|²`, where `y = Im z`. -/
 theorem isAdmissible_neg_four_div :
     IsAdmissible (fun z ↦ -4 / (z + I) ^ 2) (fun z ↦ 4 * (z.im + 1) / ‖z + I‖ ^ 2) := by
-  have hne : ∀ w : ℂ, 0 ≤ w.im → w + I ≠ 0 := by
-    intro w hw h
-    have := congrArg Complex.im h
-    simp at this
-    linarith
-  have h1 : ∀ w : ℂ, 0 ≤ w.im → 1 ≤ ‖w + I‖ := by
-    intro w hw
-    refine le_trans ?_ (abs_im_le_norm _)
-    rw [add_im, Complex.I_im, abs_of_nonneg (by linarith)]
-    linarith
   have hg : DifferentiableOn ℂ (fun z : ℂ ↦ -4 / (z + I) ^ 2) upperHalfPlaneSet := fun w hw ↦
     ((differentiableAt_const _).fun_div
       (by fun_prop : DifferentiableAt ℂ (fun z : ℂ ↦ (z + I) ^ 2) w)
-      (pow_ne_zero 2 (hne w (le_of_lt hw)))).differentiableWithinAt
+      (pow_ne_zero 2 (add_I_ne_zero_of_im_nonneg (le_of_lt hw)))).differentiableWithinAt
   have hC : ∀ z ∈ upperHalfPlaneSet, ‖-4 / (z + I) ^ 2‖ ≤ 4 := fun w hw ↦ by
     rw [norm_div, norm_neg, norm_pow, RCLike.norm_ofNat]
-    exact div_le_self (by norm_num) (one_le_pow₀ (h1 w (le_of_lt hw)))
+    exact div_le_self (by norm_num) (one_le_pow₀ (one_le_norm_add_I_of_im_nonneg (le_of_lt hw)))
   have hb : ∀ t : ℝ, ‖-4 / ((t : ℂ) + I) ^ 2‖ = 4 / (t ^ 2 + 1) := fun t ↦ by
     rw [norm_div, norm_neg, norm_pow, RCLike.norm_ofNat, ← normSq_eq_norm_sq]
     simp [normSq_apply, sq]
@@ -273,7 +256,7 @@ theorem isAdmissible_neg_four_div :
       have hc : ContinuousAt (fun y : ℝ ↦ ‖-4 / ((t : ℂ) + y * I + I) ^ 2‖) 0 :=
         (ContinuousAt.div₀ continuousAt_const
           (by fun_prop : ContinuousAt (fun y : ℝ ↦ ((t : ℂ) + y * I + I) ^ 2) 0)
-          (pow_ne_zero 2 (hne _ (by simp)))).norm
+          (pow_ne_zero 2 (add_I_ne_zero_of_im_nonneg (by simp)))).norm
       have := hc.tendsto.mono_left (nhdsWithin_le_nhds (s := Ioi 0))
       rwa [ofReal_zero, zero_mul, add_zero, hb] at this)
   have heq : EqOn (fun z : ℂ ↦ 4 * (z.im + 1) / ‖z + I‖ ^ 2)
@@ -291,12 +274,12 @@ theorem isAdmissible_neg_four_div :
     have hGd : DifferentiableOn ℂ G {w | 0 ≤ w.im} := fun w hw ↦
       ((differentiableAt_const (-4 : ℂ)).fun_div
         (by fun_prop : DifferentiableAt ℂ (fun w : ℂ ↦ w + I) w)
-        (hne w hw)).differentiableWithinAt
+        (add_I_ne_zero_of_im_nonneg hw)).differentiableWithinAt
     have := im_eq_upperHalfPlanePoissonIntegral_withDensity_of_continuousOn (G := G) (S := 4)
       (hGd.mono fun w (hw : 0 < w.im) ↦ hw.le) hGd.continuousOn
       (fun w hw ↦ by
         rw [hG_def, norm_div, norm_neg, RCLike.norm_ofNat]
-        exact div_le_self (by norm_num) (h1 w (le_of_lt hw)))
+        exact div_le_self (by norm_num) (one_le_norm_add_I_of_im_nonneg (le_of_lt hw)))
       (fun x ↦ by rw [hGb]; positivity) hz
     simp only [hGb] at this
     rw [hGim, upperHalfPlanePoissonIntegral_def,
@@ -324,18 +307,9 @@ theorem jonesConstOf_eq_havinJonesConst (hZ : IsSequence Z) :
     simp [toI, div_ofReal_im]
   have hadd : toI (Z j) (Z n) + I = (Z n - conj (Z j)) / ((Z j).im : ℂ) := by
     rw [toI, eq_div_iff hj', add_mul, div_mul_cancel₀ _ hj']
-    apply Complex.ext
-    · simp
-    · simp
-  have hsym : ‖Z n - conj (Z j)‖ = ‖Z j - conj (Z n)‖ := by
-    rw [← RCLike.norm_conj, map_sub, conj_conj, norm_sub_rev]
-  have hne : ‖Z j - conj (Z n)‖ ≠ 0 := by
-    rw [norm_ne_zero_iff, sub_ne_zero]
-    intro h
-    have := congrArg Complex.im h
-    rw [conj_im] at this
-    linarith [hZ.im_pos n]
-  rw [him, hadd, norm_div, norm_real, Real.norm_of_nonneg hj.le, hsym]
+    apply Complex.ext <;> simp
+  have hne : ‖Z j - conj (Z n)‖ ≠ 0 := norm_ne_zero_iff.2 (sub_conj_ne_zero hj (hZ.im_pos n))
+  rw [him, hadd, norm_div, norm_real, Real.norm_of_nonneg hj.le, norm_sub_conj_comm (Z n)]
   field_simp
   ring
 
@@ -356,9 +330,7 @@ theorem havinJonesConst_le_two_mul_havinConst (hZ : IsSequence Z) :
   refine ENNReal.div_le_div_right ?_ _
   rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul zero_le_two]
   refine ENNReal.ofReal_le_ofReal ?_
-  have hsym : ‖Z n - conj (Z j)‖ = ‖Z j - conj (Z n)‖ := by
-    rw [← RCLike.norm_conj, map_sub, conj_conj, norm_sub_rev]
-  rw [hsym, ← mul_div_assoc]
+  rw [norm_sub_conj_comm (Z n), ← mul_div_assoc]
   refine div_le_div_of_nonneg_right ?_ (sq_nonneg _)
   have hj := hZ.im_pos j
   nlinarith [mul_le_mul_of_nonneg_left j.property hj.le]

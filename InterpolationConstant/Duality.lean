@@ -29,23 +29,10 @@ namespace CI
 
 variable {ι : Type*} {Z : ι → ℂ}
 
-private lemma one_sub_conj_mul_ne_zero {a z : ℂ} (ha : ‖a‖ < 1) (hz : ‖z‖ ≤ 1) :
-    1 - conj a * z ≠ 0 := by
-  refine sub_ne_zero.2 fun h ↦ ?_
-  have h1 : ‖conj a * z‖ < 1 := by
-    rw [norm_mul, RCLike.norm_conj]
-    exact (mul_le_of_le_one_right (norm_nonneg _) hz).trans_lt ha
-  rw [← h, norm_one] at h1
-  exact lt_irrefl _ h1
-
+/-- The Blaschke factor `(z - a) / (1 - ā z)` has modulus one on the unit circle. -/
 private lemma norm_blaschke_circle {a z : ℂ} (ha : ‖a‖ < 1) (hz : ‖z‖ = 1) :
     ‖(z - a) / (1 - conj a * z)‖ = 1 := by
-  have h1 : z * conj z = 1 := by simp [mul_conj', hz]
-  have h2 : 1 - conj a * z = z * conj (z - a) := by
-    rw [map_sub]
-    linear_combination -h1
-  have h3 : z - a ≠ 0 := sub_ne_zero.2 fun h ↦ ha.ne (h ▸ hz)
-  rw [norm_div, h2, norm_mul, hz, one_mul, RCLike.norm_conj, div_self (norm_ne_zero_iff.2 h3)]
+  rw [← TauCeti.blaschkeFactor_of_norm_lt_one ha, TauCeti.norm_blaschkeFactor_eq_one ha.le hz]
 
 /-- The residue estimate on the unit circle: if `q = h + ∑ r_j / (z - a_j)` there, with `h`
 holomorphic in the disc and `‖q‖ ≤ C`, then `‖∑ r_j‖ ≤ C`. -/
@@ -75,8 +62,37 @@ private lemma norm_sum_le_of_eqOn_sphere {κ : Type*} (S : Finset κ) {a r : κ 
   rw [hint, norm_mul, h2pi, mul_one] at hbound
   exact le_of_mul_le_mul_left hbound Real.two_pi_pos
 
-/-- The residue estimate for a function holomorphic in a neighbourhood `V` of the closed disc,
-with the dilation already performed. -/
+/-- Interpolation at the simple zeros `a_j`, `j ∈ S`, of `B`. Let `B(z) = (z - a_j) g_j(z)` with
+`g_j(a_j) ≠ 0`, all functions being holomorphic in the open set `V`, where `B` has no other zeros.
+Then `f = h B + ∑_j f(a_j) / g_j(a_j) · g_j` in `V`, with `h` holomorphic. -/
+private lemma exists_eq_mul_add_sum {κ : Type*} (S : Finset κ) {a : κ → ℂ} (hinj : Set.InjOn a S)
+    {V : Set ℂ} (hV : IsOpen V) {f B : ℂ → ℂ} {g : κ → ℂ → ℂ} (hf : DifferentiableOn ℂ f V)
+    (hB : DifferentiableOn ℂ B V) (hg : ∀ j ∈ S, DifferentiableOn ℂ (g j) V)
+    (hBg : ∀ j ∈ S, ∀ z, B z = (z - a j) * g j z) (hgne : ∀ j ∈ S, g j (a j) ≠ 0)
+    (hzero : ∀ z ∈ V, B z = 0 → ∃ j ∈ S, z = a j) :
+    ∃ h : ℂ → ℂ, DifferentiableOn ℂ h V ∧
+      ∀ z ∈ V, f z = h z * B z + ∑ j ∈ S, f (a j) / g j (a j) * g j z := by
+  have hsimple : ∀ z ∈ V, B z = 0 → deriv B z ≠ 0 := by
+    intro z hz h
+    obtain ⟨j, hj, rfl⟩ := hzero z hz h
+    have hd := ((hasDerivAt_id (a j)).sub_const (a j)).fun_mul
+      ((hg j hj).differentiableAt (hV.mem_nhds hz)).hasDerivAt
+    rw [show B = fun z ↦ (z - a j) * g j z from funext (hBg j hj),
+      show deriv (fun z ↦ (z - a j) * g j z) (a j) = g j (a j) from hd.deriv.trans (by simp)]
+    exact hgne j hj
+  have hF0 : ∀ z ∈ V, B z = 0 → f z - ∑ j ∈ S, f (a j) / g j (a j) * g j z = 0 := by
+    intro z hz h
+    obtain ⟨j, hj, rfl⟩ := hzero z hz h
+    rw [Finset.sum_eq_single_of_mem j hj fun i hi hij ↦ ?_, div_mul_cancel₀ _ (hgne j hj),
+      sub_self]
+    rw [hBg i hi] at h
+    rw [(mul_eq_zero.1 h).resolve_left (sub_ne_zero.2 fun e ↦ hij (hinj hi hj e.symm)), mul_zero]
+  obtain ⟨h, hhd, hh⟩ := exists_eq_mul_of_simple_zeros hV
+    (hf.sub (DifferentiableOn.fun_sum fun j hj ↦ (hg j hj).const_mul _)) hB hsimple hF0
+  exact ⟨h, hhd, fun z hz ↦ sub_eq_iff_eq_add.1 (hh z hz)⟩
+
+/-- The estimate of `CI.norm_sum_div_blaschke_le` for a function `f` holomorphic in a neighbourhood
+`W` of the closed unit disc, with `|f| ≤ C` on the unit circle. -/
 private lemma norm_sum_div_blaschke_le_aux {κ : Type*} [DecidableEq κ] (S : Finset κ) {a : κ → ℂ}
     (ha : ∀ j ∈ S, ‖a j‖ < 1) (hinj : Set.InjOn a S) {f : ℂ → ℂ} {C : ℝ} {W : Set ℂ}
     (hW : IsOpen W) (hsub : Metric.closedBall 0 1 ⊆ W) (hf : DifferentiableOn ℂ f W)
@@ -96,7 +112,8 @@ private lemma norm_sum_div_blaschke_le_aux {κ : Type*} [DecidableEq κ] (S : Fi
     isOpen_ne_fun (by fun_prop) continuous_const
   have hVsub : Metric.closedBall 0 1 ⊆ V := fun z hz ↦
     ⟨hsub hz, mem_iInter₂.2 fun l hl ↦
-      one_sub_conj_mul_ne_zero (ha l hl) (mem_closedBall_zero_iff.1 hz)⟩
+      TauCeti.one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one
+        (mem_closedBall_zero_iff.1 hz) (ha l hl)⟩
   have haV : ∀ j ∈ S, a j ∈ V := fun j hj ↦
     hVsub (mem_closedBall_zero_iff.2 (ha j hj).le)
   have hden : ∀ z ∈ V, ∀ l ∈ S, 1 - conj (a l) * z ≠ 0 := fun z hz l hl ↦
@@ -114,36 +131,13 @@ private lemma norm_sum_div_blaschke_le_aux {κ : Type*} [DecidableEq κ] (S : Fi
     obtain ⟨hlj, hl⟩ := Finset.mem_erase.1 hl
     exact div_ne_zero (sub_ne_zero.2 fun h ↦ hlj (hinj hl hj h.symm))
       (hden _ (haV j hj) l hl)
-  set F : ℂ → ℂ := fun z ↦ f z - ∑ j ∈ S, r j * g j z with hF
-  have hFd : DifferentiableOn ℂ F V := (hf.mono inter_subset_left).sub
-    (DifferentiableOn.fun_sum fun j hj ↦ (hgd j hj).const_mul _)
   have hBd : DifferentiableOn ℂ B V := DifferentiableOn.fun_finsetProd hbd
   have hzero : ∀ z ∈ V, B z = 0 → ∃ j ∈ S, z = a j := by
     intro z hz h
     obtain ⟨j, hj, h⟩ := Finset.prod_eq_zero_iff.1 h
     exact ⟨j, hj, sub_eq_zero.1 ((div_eq_zero_iff.1 h).resolve_right (hden z hz j hj))⟩
-  have hsimple : ∀ z ∈ V, B z = 0 → deriv B z ≠ 0 := by
-    intro z hz h
-    obtain ⟨j, hj, rfl⟩ := hzero z hz h
-    have hd := ((hasDerivAt_id (a j)).sub_const (a j)).mul
-      ((hgd j hj).differentiableAt (hVo.mem_nhds hz)).hasDerivAt
-    have e : B = fun z ↦ (z - a j) * g j z := funext (hBg j hj)
-    rw [e, show deriv (fun z ↦ (z - a j) * g j z) (a j) = g j (a j) from
-      hd.deriv.trans (by simp)]
-    exact hgne j hj
-  have hF0 : ∀ z ∈ V, B z = 0 → F z = 0 := by
-    intro z hz h
-    obtain ⟨j, hj, rfl⟩ := hzero z hz h
-    have : ∑ i ∈ S, r i * g i (a j) = r j * g j (a j) := by
-      refine Finset.sum_eq_single_of_mem j hj fun i _ hij ↦ ?_
-      have h0 : b j (a j) = 0 := by simp [hb]
-      simp only [hg]
-      rw [Finset.prod_eq_zero (Finset.mem_erase.2 ⟨hij.symm, hj⟩) h0, mul_zero, mul_zero]
-    change f (a j) - ∑ i ∈ S, r i * g i (a j) = 0
-    rw [this]
-    simp only [hr]
-    rw [div_mul_cancel₀ _ (hgne j hj), sub_self]
-  obtain ⟨h, hhd, hFh⟩ := exists_eq_mul_of_simple_zeros hVo hFd hBd hsimple hF0
+  obtain ⟨h, hhd, hfh⟩ := exists_eq_mul_add_sum S hinj hVo (hf.mono inter_subset_left) hBd hgd
+    hBg hgne hzero
   have hnB : ∀ z ∈ Metric.sphere (0 : ℂ) 1, ‖B z‖ = 1 := fun z hz ↦ by
     rw [hB, norm_prod]
     exact Finset.prod_eq_one fun l hl ↦
@@ -154,14 +148,15 @@ private lemma norm_sum_div_blaschke_le_aux {κ : Type*} [DecidableEq κ] (S : Fi
       (Metric.sphere 0 1) := by
     intro z hz
     have hBz : B z ≠ 0 := norm_ne_zero_iff.1 (by rw [hnB z hz]; exact one_ne_zero)
-    have h1 := hFh z (hVsub (Metric.sphere_subset_closedBall hz))
+    have h1 : f z = h z * B z + ∑ j ∈ S, r j * g j z :=
+      hfh z (hVsub (Metric.sphere_subset_closedBall hz))
     have h2 : ∑ j ∈ S, r j * g j z = B z * ∑ j ∈ S, r j * (z - a j)⁻¹ := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun j hj ↦ ?_
       rw [hBg j hj z]
       field_simp [hne j hj z hz]
     rw [div_eq_iff hBz]
-    simp only [hF, h2] at h1
+    rw [h2] at h1
     linear_combination h1
   have hsum := norm_sum_le_of_eqOn_sphere S ha (hhd.diffContOnCl_ball hVsub)
     (hhd.continuousOn.mono (Metric.sphere_subset_closedBall.trans hVsub)) hdec fun z hz ↦ by
@@ -172,8 +167,9 @@ private lemma norm_sum_div_blaschke_le_aux {κ : Type*} [DecidableEq κ] (S : Fi
   simp only [hr, hg, hb, e]
   rw [div_mul_eq_div_div, div_inv_eq_mul]
 
-/-- The residue theorem for `f / B` in the unit disc, `B` a finite Blaschke product. The number
-`∏_{l ≠ j} (a_j - a_l) / (1 - ā_l a_j) / (1 - |a_j|²)` is `B'(a_j)`. -/
+/-- The residue theorem for `f / B` in the unit disc, where
+`B(z) = ∏_{l ∈ S} (z - a_l) / (1 - ā_l z)` and `|f| ≤ C`: the sum of the residues `f(a_j) / B'(a_j)`
+has modulus at most `C`. Here `B'(a_j) = (1 - |a_j|²)⁻¹ ∏_{l ≠ j} (a_j - a_l) / (1 - ā_l a_j)`. -/
 theorem norm_sum_div_blaschke_le {κ : Type*} [DecidableEq κ] (S : Finset κ) {a : κ → ℂ}
     (ha : ∀ j ∈ S, ‖a j‖ < 1) (hinj : Set.InjOn a S) {f : ℂ → ℂ} {C : ℝ}
     (hf : DifferentiableOn ℂ f (Metric.ball 0 1)) (hC : ∀ z ∈ Metric.ball (0 : ℂ) 1, ‖f z‖ ≤ C) :
@@ -209,15 +205,11 @@ private lemma norm_sub_div_one_sub_conj_mul {c z w : ℂ} (hc : 0 < c.im) (hz : 
     (hw : 0 < w.im) :
     ‖((z - c) / (z - conj c) - (w - c) / (w - conj c)) /
       (1 - conj ((w - c) / (w - conj c)) * ((z - c) / (z - conj c)))‖ = pdist z w := by
-  have hne : ∀ x y : ℂ, 0 < x.im → 0 < y.im → x - conj y ≠ 0 := fun x y hx hy h ↦ by
-    have := congrArg Complex.im h
-    simp only [sub_im, conj_im, zero_im] at this
-    linarith
-  have h1 := hne z c hz hc
-  have h2 := hne w c hw hc
+  have h1 : z - conj c ≠ 0 := sub_conj_ne_zero hz hc
+  have h2 : w - conj c ≠ 0 := sub_conj_ne_zero hw hc
   have h3 : conj w - c ≠ 0 := fun h ↦ h2 (by simpa using congrArg conj h)
-  have : conj w - z ≠ 0 := fun h ↦ hne z w hz hw (by linear_combination -h)
-  have h5 := hne c c hc hc
+  have : conj w - z ≠ 0 := fun h ↦ sub_conj_ne_zero hz hw (by linear_combination -h)
+  have h5 : c - conj c ≠ 0 := sub_conj_ne_zero hc hc
   have e1 : (z - c) / (z - conj c) - (w - c) / (w - conj c) =
       (z - w) * (c - conj c) / ((z - conj c) * (w - conj c)) := by
     field_simp
@@ -232,13 +224,15 @@ private lemma norm_sub_div_one_sub_conj_mul {c z w : ℂ} (hc : 0 < c.im) (hz : 
   have e4 : ‖conj w - z‖ = ‖z - conj w‖ := norm_sub_rev _ _
   have n1 := norm_ne_zero_iff.2 h1
   have n2 := norm_ne_zero_iff.2 h2
-  have n4 : ‖z - conj w‖ ≠ 0 := norm_ne_zero_iff.2 (hne z w hz hw)
+  have n4 : ‖z - conj w‖ ≠ 0 := norm_ne_zero_iff.2 (sub_conj_ne_zero hz hw)
   have n5 := norm_ne_zero_iff.2 h5
   rw [e1, e2, pdist]
   simp only [norm_div, norm_mul, e3, e4]
   field_simp
 
-/-- The estimate of `c_H(Z)` for a finite set of points. -/
+/-- The inequality `c_H ≤ M` for finite sums and finite products:
+`∑_{j ∈ S} 4 y_k y_j / |z_k - z̄_j|² / ∏_{l ∈ S, l ≠ j} |(z_j - z_l) / (z_j - z̄_l)| ≤ M(Z)`, for
+each index `k` and each finite set `S`. -/
 theorem sum_div_prod_pdist_le_interpConst [DecidableEq ι] (hZ : IsSequence Z)
     (hM : interpConst Z ≠ ∞) (k : ι) (S : Finset ι) :
     ∑ j ∈ S, 4 * (Z k).im * (Z j).im / ‖Z k - conj (Z j)‖ ^ 2 /
@@ -326,21 +320,21 @@ theorem havinConst_le_interpConst (hZ : IsSequence Z) :
   exact ENNReal.ofReal_le_ofReal ((Finset.sum_le_sum_of_subset_of_nonneg hS
     fun j _ _ ↦ h0 j).trans (sum_div_prod_pdist_le_interpConst hZ hM k S))
 
-private lemma norm_sub_conj_self {z : ℂ} (hz : 0 < z.im) : ‖z - conj z‖ = 2 * z.im := by
-  rw [sub_conj, norm_mul, norm_I, mul_one, norm_real, Real.norm_of_nonneg (by positivity)]
-
+/-- The term `j = k` of the sum in `c_H(Z)`: `4 y² / |z - z̄|² = 1` for `y = Im z`. -/
 private lemma four_mul_im_div_self {z : ℂ} (hz : 0 < z.im) :
     4 * z.im * z.im / ‖z - conj z‖ ^ 2 = 1 := by
   rw [norm_sub_conj_self hz]
   field_simp
   ring
 
+/-- The lower bound `1 / δ(Z) ≤ c_H(Z)`. -/
 theorem inv_carlesonDelta_le_havinConst (hZ : IsSequence Z) :
     (carlesonDelta Z)⁻¹ ≤ havinConst Z := by
   rw [carlesonDelta, ENNReal.inv_iInf]
   refine iSup_le fun k ↦ le_iSup_of_le k (le_trans (le_of_eq ?_) (le_tsum _ k))
   rw [four_mul_im_div_self (hZ.im_pos k), ENNReal.ofReal_one, one_div]
 
+/-- The upper bound `c_H(Z) ≤ (1 + 2 log (1 / δ(Z))) / δ(Z)`. -/
 theorem havinConst_le_log (hZ : IsSequence Z) (hδ : 0 < carlesonDelta Z) :
     havinConst Z ≤ ENNReal.ofReal
       ((1 + 2 * Real.log (1 / (carlesonDelta Z).toReal)) / (carlesonDelta Z).toReal) := by
@@ -414,9 +408,9 @@ theorem isInterpolating_iff_carlesonDelta_pos [Countable ι] (hZ : IsSequence Z)
     (havinConst_le_interpConst hZ)).trans_lt hM
   exact pos_iff_ne_zero.2 (ENNReal.inv_ne_top.1 h.ne)
 
-/-- For one point `c_H = M = 1`, `c_J = 1` and `c_HJ = 2`: the first and the last inequality of (3)
-are equalities. -/
-theorem one_point (hZ : IsSequence Z) [Unique ι] :
+/-- If `Z` consists of one point, then `c_H(Z) = M(Z) = c_J(Z) = 1` and `c_HJ(Z) = 2`. So the first
+and the last inequality of (3) are equalities. -/
+theorem characteristics_of_unique (hZ : IsSequence Z) [Unique ι] :
     havinConst Z = 1 ∧ interpConst Z = 1 ∧ jonesConst Z = 1 ∧ havinJonesConst Z = 2 := by
   obtain ⟨k⟩ : Nonempty ι := ⟨default⟩
   have hsup : ∀ F : ι → ℝ≥0∞, ⨆ i, F i = F k := fun F ↦ by
@@ -447,9 +441,7 @@ theorem one_point (hZ : IsSequence Z) [Unique ι] :
     · refine iInf_le_of_le _ (iInf_le_of_le _ (iInf_le_of_le h1 ?_))
       rw [hterm, ENNReal.ofReal_one]
     · rw [hterm, ← ENNReal.ofReal_one]
-      refine ENNReal.ofReal_le_ofReal (le_trans (by simp [hg.map_I]) (hg.isLeast.norm_le I ?_))
-      change 0 < I.im
-      simp
+      refine ENNReal.ofReal_le_ofReal hg.one_le_apply_I
   refine ⟨hH, hM, hJ, ?_⟩
   have h2 : 4 * (Z k).im * ((Z k).im + (Z k).im) / ‖Z k - conj (Z k)‖ ^ 2 = 2 := by
     rw [norm_sub_conj_self hy]
