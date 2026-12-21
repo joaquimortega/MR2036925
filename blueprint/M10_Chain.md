@@ -13,3 +13,8 @@
 
 ## After the review
 Read the findings for this module in `reviews/rv2_M07_M10.md`: corrected lemma names, compiled shortcuts, details of the steps.
+
+## Implementation notes
+* `havinJonesConst_rowSeq_le`: the row sum is the private lemma `tsum_row_le`.
+* `four_pi_le_lintegral` is split into `lintegral_line_eq` (representation, all horizontal lines),
+  `integral_eq_zero_of_integral_div_add_mul_I` and `four_pi_mul_norm_le`.
