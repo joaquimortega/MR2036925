@@ -1,0 +1,27 @@
+{
+  "challenge_module": "CIChallenge",
+  "solution_module": "CISolution",
+  "theorem_names": [
+    "CI.exists_interpolation_of_interpConst_ne_top",
+    "CI.interpConst_lt_top_iff",
+    "CI.jones_formula",
+    "CI.interpConst_le_exp_mul_jonesConstOf",
+    "CI.theorem1",
+    "CI.theorem2",
+    "CI.chain",
+    "CI.chain_sharp",
+    "CI.interpConst_le_log",
+    "CI.isInterpolating_iff_carlesonDelta_pos",
+    "CI.sinh_le_interpConst_geomSeq",
+    "CI.tendsto_blaschkeAt_geomSeq",
+    "CI.tendsto_interpConst_geomSeq",
+    "CI.tendsto_jonesConst_geomSeq",
+    "CI.tendsto_havinJonesConst_geomSeq",
+    "CI.isLeast_extremal_problem"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}
