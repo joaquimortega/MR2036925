@@ -6,6 +6,8 @@ No sorry left in what you report as done, no axiom, admit, native_decide, `maxHe
 (`set_option linter…`, `have _ := h`, `_h`): fix the code. Search Mathlib and `.lake/packages/TauCeti` first; sibling projects
 (`/data/lean/papers-lean/MR1612330`, `MR1405591`, `MR2006561`; same author, Apache-2.0) may be copied with a provenance line.
 Record deviations in "Implementation notes" at the end of the module document; mistakes of the *paper* there too, tagged NOTEBOOK.
-Mechanics as in `GUIDE_blueprint.md` (own worktree, `scripts/lbuild`, commit often, stage by name, no push), attribution line
+Mechanics: work only in your own worktree and branch; build single modules with `scripts/lbuild InterpolationConstant.Name` (memory-capped,
+waits for a free slot; never plain `lake build`, never `lake update/clean/cache`); never modify `.lake/packages`, `Defs.lean` or sibling
+projects. Scratch files in `scratch/` (gitignored). Stage files by name, commit often (a usage limit may interrupt you), do not push. Commit messages end with
 `Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>`.
 Final report: per declaration proved / not proved (why), statement problems, last build lines, check_statements output.
