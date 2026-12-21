@@ -14,3 +14,6 @@ Depends on M01. All factors `pdist z (Z k) ∈ [0,1]`.
 
 ## After the review
 Finding 4 of rv1: `blaschkeAt_eq_zero` in one line.
+
+## Implementation notes
+Proved as planned, no deviation.

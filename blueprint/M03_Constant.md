@@ -11,3 +11,7 @@
 
 ## After the review
 Finding 5 of rv1: the open mapping direction with `TauCeti.boundedHolomorphicFunctions` is compiled in `scratch/rv1/A.lean` of the main checkout; copy it.
+
+## Implementation notes
+Two private lemmas: the case `K = 1` of the attainment (normal families) and the open mapping direction with
+`TauCeti.boundedHolomorphicFunctions`. The general `K` follows by scaling.

@@ -32,3 +32,8 @@ Tau Ceti `UpperHalfPlane/Poisson/PositiveHarmonic.lean`).
 
 ## After the review
 Findings 2, 3 of `reviews/rv1_M01_M06.md` give compiled shorter proofs (`TauCeti.montel`, `TauCeti.exists_differentiableOn_eqOn_exp_comp`, `IsCompact.harnack_inequality`, `Complex.norm_dslope_le_div_of_mapsTo_ball`). `ofDisc a` is the map called `ψ` here.
+
+## Implementation notes
+Proved by the library route of the review (`TauCeti.montel`, `IsCompact.harnack_inequality`, `Complex.norm_dslope_le_div_of_mapsTo_ball`,
+`TauCeti.exists_differentiableOn_eqOn_exp_comp`); `mul_apply_mul_I_le` uses the Poisson representation as planned. `norm_le_mul_pdist`
+does not use `exists_eq_mul_of_simple_zeros`. `pdist_lt_one` is proved directly, as it precedes `one_sub_pdist_sq` in the file.
