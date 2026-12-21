@@ -19,3 +19,6 @@
 * **jonesConst_le_havinJonesConst**: `iInf_le` three times.
 * **havinJonesConst_le_two_mul_havinConst**. For `y_j ≤ y_n`: `4y_j(y_j+y_n) ≤ 2·4y_n y_j`; `|z_j - z̄_n| = |z_n - z̄_j|`; a sum over a subtype is ≤ the full sum (`ENNReal.tsum_comp_le_tsum_of_injective`); `ENNReal.tsum_mul_left`.
 * **interpConst_le_exp_mul_havinJonesConst**: M04 and the previous.
+
+## After the review
+Finding 9 of rv1 (Poisson semigroup compiled in `scratch/rv1/B.lean` of the main checkout; measurability of `p` with `aemeasurable_of_tendsto_metrizable_ae`; harmonicity of `P[p]` with `TauCeti.harmonicOnNhd_upperHalfPlanePoissonIntegral`).

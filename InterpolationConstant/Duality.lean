@@ -34,28 +34,28 @@ theorem norm_sum_div_blaschke_le {κ : Type*} [DecidableEq κ] (S : Finset κ) {
   sorry
 
 /-- The estimate of `c_H(Z)` for a finite set of points. -/
-theorem sum_div_prod_pdist_le_interpConst [Countable ι] [DecidableEq ι] (hZ : IsSequence Z)
+theorem sum_div_prod_pdist_le_interpConst [DecidableEq ι] (hZ : IsSequence Z)
     (hM : interpConst Z ≠ ∞) (k : ι) (S : Finset ι) :
     ∑ j ∈ S, 4 * (Z k).im * (Z j).im / ‖Z k - conj (Z j)‖ ^ 2 /
       ∏ l ∈ S.erase j, pdist (Z j) (Z l) ≤ (interpConst Z).toReal := by
   sorry
 
 /-- The first inequality of (3): `c_H(Z) ≤ M(Z)`. -/
-theorem havinConst_le_interpConst [Countable ι] (hZ : IsSequence Z) :
+theorem havinConst_le_interpConst (hZ : IsSequence Z) :
     havinConst Z ≤ interpConst Z := by
   sorry
 
-theorem inv_carlesonDelta_le_havinConst [Nonempty ι] (hZ : IsSequence Z) :
+theorem inv_carlesonDelta_le_havinConst (hZ : IsSequence Z) :
     (carlesonDelta Z)⁻¹ ≤ havinConst Z := by
   sorry
 
-theorem havinConst_le_log [Nonempty ι] (hZ : IsSequence Z) (hδ : 0 < carlesonDelta Z) :
+theorem havinConst_le_log (hZ : IsSequence Z) (hδ : 0 < carlesonDelta Z) :
     havinConst Z ≤ ENNReal.ofReal
       ((1 + 2 * Real.log (1 / (carlesonDelta Z).toReal)) / (carlesonDelta Z).toReal) := by
   sorry
 
 /-- The explicit bound `M(Z) ≤ (2e + 4e log (1 / δ(Z))) / δ(Z)`. -/
-theorem interpConst_le_log [Countable ι] [Nonempty ι] (hZ : IsSequence Z)
+theorem interpConst_le_log [Countable ι] (hZ : IsSequence Z)
     (hδ : 0 < carlesonDelta Z) :
     interpConst Z ≤ ENNReal.ofReal
       ((2 * Real.exp 1 + 4 * Real.exp 1 * Real.log (1 / (carlesonDelta Z).toReal)) /

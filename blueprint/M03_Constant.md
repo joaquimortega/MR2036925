@@ -8,3 +8,6 @@
   complete. `Y = BoundedContinuousFunction ι ℂ` with the discrete topology on `ι` (`letI : TopologicalSpace ι := ⊥`), or `lp (fun _ : ι ↦ ℂ) ∞`. `T F = F ∘ Z` is a
   continuous linear map, onto by hypothesis. `ContinuousLinearMap.exists_preimage_norm_le` gives `C` with a preimage of norm `≤ C ‖w‖`. So
   `interpConst Z ≤ ENNReal.ofReal C < ∞`. No injectivity of `Z` is needed.
+
+## After the review
+Finding 5 of rv1: the open mapping direction with `TauCeti.boundedHolomorphicFunctions` is compiled in `scratch/rv1/A.lean` of the main checkout; copy it.

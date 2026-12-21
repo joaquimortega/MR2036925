@@ -29,3 +29,6 @@ Tau Ceti `UpperHalfPlane/Poisson/PositiveHarmonic.lean`).
 * **exists_re_eq**. `InnerProductSpace.HarmonicOnNhd.exists_analyticOnNhd_re_eq_of_isSimplyConnected`.
 * **exists_exp_eq**. `E'/E` has a primitive `L` on `U` (`DifferentiableOn.isExactOn_of_isSimplyConnected`, see Conjugate.lean); `(E e^{-L})' = 0`, so
   `E = c e^{L}` on the convex set `U`, `c ≠ 0`; replace `L` by `L + log c`.
+
+## After the review
+Findings 2, 3 of `reviews/rv1_M01_M06.md` give compiled shorter proofs (`TauCeti.montel`, `TauCeti.exists_differentiableOn_eqOn_exp_comp`, `IsCompact.harnack_inequality`, `Complex.norm_dslope_le_div_of_mapsTo_ball`). `ofDisc a` is the map called `ψ` here.

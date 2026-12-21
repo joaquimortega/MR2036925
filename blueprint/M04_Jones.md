@@ -21,3 +21,6 @@ Notation `b_j = blaschkeAt Z j (Z j)`, `u_j(z) = u(toI (Z j) z)`, `c = (jonesCon
 * **interpConst_le_exp_mul_jonesConstOf**. If `jonesConstOf = ∞` the right side is `∞`. If `ι` is empty, `interpConst = 0` (`f = 0`). Otherwise `c ≥ u(i)/b_j ≥ 1 > 0` (`b_j ≤ 1`);
   take `a = 1/c`, `K = 1`: the bound is `e·c`.
 * **interpConst_le_exp_mul_jonesConst**: `ENNReal.mul_iInf_of_ne` (constant ≠ 0, ∞) and `le_iInf`.
+
+## After the review
+Finding 8 of rv1: use `AnalyticAt.harmonicAt_re`.

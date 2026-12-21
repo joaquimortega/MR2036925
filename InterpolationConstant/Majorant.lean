@@ -6,8 +6,10 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import InterpolationConstant.Jones
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Boundary.Density
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Boundary.Function
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Uniqueness
+public import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Least harmonic majorants

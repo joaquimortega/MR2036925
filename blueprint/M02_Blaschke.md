@@ -11,3 +11,6 @@ Depends on M01. All factors `pdist z (Z k) ∈ [0,1]`.
 * **exists_norm_eq_blaschkeAt**. `{k // k ≠ j}` countable: choose an exhausting sequence of finsets `S n` tending to `atTop`
   (`Filter.exists_seq_tendsto` for `atTop` on `Finset κ`, `κ` countable). `B n = ∏_{k ∈ S n} (z - z_k)/(z - z̄_k)` is holomorphic, bounded by 1; Montel gives a subsequence
   converging to `B`; `|B n z| → blaschkeAt Z j z` by HasProd.
+
+## After the review
+Finding 4 of rv1: `blaschkeAt_eq_zero` in one line.

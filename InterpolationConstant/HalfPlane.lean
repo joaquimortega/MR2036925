@@ -6,9 +6,12 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import InterpolationConstant.Defs
-public import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Precompact
+public import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
+public import TauCeti.Analysis.Complex.BranchLogRoot
+public import TauCeti.Analysis.Convex.SimplyConnected
 public import TauCeti.Analysis.Complex.Harmonic.Conjugate
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.PositiveHarmonic
+public import TauCeti.Analysis.PDE.Harnack.Basic
 public import TauCeti.Analysis.PDE.Harnack.Planar
 
 /-!
@@ -24,8 +27,6 @@ open Complex Set Filter MeasureTheory InnerProductSpace UpperHalfPlane
 open scoped ENNReal NNReal Topology ComplexConjugate
 
 namespace CI
-
-theorem upperHalfPlaneSet_isOpen : IsOpen upperHalfPlaneSet := by sorry
 
 theorem upperHalfPlaneSet_isPreconnected : IsPreconnected upperHalfPlaneSet := by sorry
 
@@ -53,6 +54,22 @@ theorem exists_eq_mul_of_simple_zeros {V : Set ℂ} (hV : IsOpen V) {f s : ℂ �
     (hf : DifferentiableOn ℂ f V) (hs : DifferentiableOn ℂ s V)
     (hsimple : ∀ z ∈ V, s z = 0 → deriv s z ≠ 0) (hzero : ∀ z ∈ V, s z = 0 → f z = 0) :
     ∃ h : ℂ → ℂ, DifferentiableOn ℂ h V ∧ ∀ z ∈ V, f z = h z * s z := by
+  sorry
+
+/-- The conformal map `w ↦ (a - ā w) / (1 - w)` from the unit disc onto the upper half-plane that
+sends `0` to `a`. -/
+def ofDisc (a w : ℂ) : ℂ := (a - conj a * w) / (1 - w)
+
+theorem ofDisc_mem {a w : ℂ} (ha : 0 < a.im) (hw : ‖w‖ < 1) : ofDisc a w ∈ upperHalfPlaneSet := by
+  sorry
+
+theorem differentiableOn_ofDisc (a : ℂ) :
+    DifferentiableOn ℂ (ofDisc a) (Metric.ball 0 1) := by
+  sorry
+
+/-- `(z - a) / (z - ā)` is the inverse of `CI.ofDisc a`. -/
+theorem ofDisc_div {a z : ℂ} (ha : 0 < a.im) (hz : 0 < z.im) :
+    ofDisc a ((z - a) / (z - conj a)) = z := by
   sorry
 
 theorem pdist_nonneg (z w : ℂ) : 0 ≤ pdist z w := by sorry

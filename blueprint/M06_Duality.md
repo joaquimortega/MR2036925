@@ -15,3 +15,6 @@
 * **interpConst_le_log**: `M ≤ e c_HJ ≤ 2e c_H` and the previous bound.
 * **isInterpolating_iff_carlesonDelta_pos**. Empty `ι`: `δ = ∞ > 0` and the problem is trivial. Otherwise `interpConst_lt_top_iff`, `δ⁻¹ ≤ c_H ≤ M < ∞` gives `δ ≠ 0`; conversely `interpConst_le_log`.
 * **one_point**. `b = 1` (empty product). `c_H = 4y²/(4y²) = 1`; `c_HJ = 4y·2y/(4y²) = 2`. `M ≤ 1` by constants; `M ≥ c_H = 1`. `c_J ≤ 1` with `g = 1`, `u = 1`; `c_J ≥ 1` as `u(i) ≥ |g(i)| = 1`.
+
+## After the review
+Findings 10–12 of rv1 correct the proof of `norm_sum_div_blaschke_le` (explicit `g_j = B/(z-a_j)`, dilates `f(rz)` on `|z| = 1`) and the signs in `sum_div_prod_pdist_le_interpConst`: follow them. `ψ = ofDisc (Z k)` from M01.

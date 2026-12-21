@@ -6,7 +6,6 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import InterpolationConstant.Constant
-public import TauCeti.Analysis.Complex.Conformal.Hurwitz
 
 /-!
 # The adjusted formula of P. Jones

@@ -37,7 +37,7 @@ theorem blaschkeAt_le_one (hZ : IsSequence Z) (j : ι) {z : ℂ} (hz : z ∈ upp
     blaschkeAt Z j z ≤ 1 := by
   sorry
 
-theorem blaschkeAt_eq_zero (hZ : IsSequence Z) {j k : ι} (hkj : k ≠ j) :
+theorem blaschkeAt_eq_zero (Z : ι → ℂ) {j k : ι} (hkj : k ≠ j) :
     blaschkeAt Z j (Z k) = 0 := by
   sorry
 
