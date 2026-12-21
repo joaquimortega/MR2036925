@@ -13,8 +13,9 @@ git commit -q -m "$msg
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 [ -f literature/10.2140_pjm.2004.213.389.pdf ] || { echo "LITERATURE MISSING"; exit 1; }
-scripts/lbuild InterpolationConstant 2>&1 | grep -v "declaration uses .sorry." | grep -iE "warning|error" | head -5 || true
-scripts/lbuild InterpolationConstant 2>&1 | tail -1
+log=$(mktemp); scripts/lbuild InterpolationConstant >"$log" 2>&1 || true
+grep -v "declaration uses .sorry." "$log" | grep -iE "warning|error" | head -5 || true
+tail -1 "$log"; rm -f "$log"
 if git rev-parse -q --verify scaffold-reviewed >/dev/null; then python3 scripts/check_statements.py scaffold-reviewed . | tail -1; fi
 python3 scripts/check_binders.py InterpolationConstant | tail -1
 git worktree remove --force ../wt-ci/$t && git branch -D $prefix/$t >/dev/null
