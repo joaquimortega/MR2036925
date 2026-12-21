@@ -22,7 +22,7 @@ Mechanical checks on the final tree:
 * `scripts/extract_statements.py` and `scripts/make_challenge.py` regenerate
   `comparator/statements.lean`, `CIChallenge.lean` and `comparator/config.json` byte for byte: the 16
   main statements and their docstrings are unchanged. `Defs.lean` is unchanged.
-* `lake comparator` was not run in this pass.
+* `lake comparator`, rerun by the coordinator after the merge, accepts the 16 theorems (`comparator/last_run.log`).
 * `scripts/check_statements.py scaffold-reviewed .` lists five helper statements (table below) and no
   main theorem.
 

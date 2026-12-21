@@ -1,0 +1,231 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# formalization.yaml (v0.4): repo-root metadata for this formalization project.
+
+version: "v0.4"
+
+project:
+  name: "The constant of interpolation (Nicolau–Ortega-Cerdà–Seip 2004)"
+  description: >-
+    A Lean 4 / Mathlib / Tau Ceti formalization of A. Nicolau, J. Ortega-Cerdà, K. Seip, "The constant
+    of interpolation", Pacific J. Math. 213 (2004), 389–398 (MR2036925).
+
+    Setting. M(Z) is the smallest C such that every interpolation problem f(z_j) = w_j, |w_j| ≤ 1, on a
+    sequence Z of distinct points of the upper half-plane has a holomorphic solution with |f| ≤ C.
+    The paper bounds M(Z) by an adjusted version of the interpolation formula of P. Jones.
+
+    Main results formalized: the adjusted formula and its estimate; Theorem 1 (e is the best constant
+    in M(Z) ≤ e c_J(Z)); Theorem 2 (the best k in M(Z) ≤ k c_HJ(Z) lies in [π/log 4, e]); the chain
+    c_H ≤ M ≤ e c_J ≤ e c_HJ ≤ 2e c_H and the sharpness of each inequality; the bound of M(Z) in terms of
+    Carleson's δ(Z) and Carleson's interpolation theorem; the asymptotics of the extremal example
+    Z_γ = (i e^(k/γ)); the solution of the extremal problem behind it.
+
+    Techniques. Normal families (Montel) replace the convergence theory of infinite Blaschke products;
+    Harnack's inequality gives the convergence of the harmonic series of the formula; the bound of the
+    formula is a lower Riemann sum estimate over finite sets of indices. Least harmonic majorants are
+    Poisson integrals of boundary values (Fatou's theorem from Tau Ceti). c_H ≤ M is proved with the
+    residue theorem in the disc. For the example, the Schwarz lemma and Phragmén–Lindelöf applied to
+    sin(πγ log(-iz)) give M(Z_γ) ≥ sinh(π²γ/2) and |B_k(z_k)| ≥ 2πγ/cosh(π²γ/2); an explicit outer
+    function gives the matching upper bound of c_J(Z_γ). The remaining estimates follow from Theorem 1.
+
+    The formalization was directed by an author of the paper (J. Ortega-Cerdà). NOTEBOOK.md records
+    21 corrections, gaps, clarifications and simplifications; a corrected version of the paper is
+    fixed/constant_of_interpolation_fixed.pdf (26 changes).
+  authors:
+    - "Claude Opus 5.6 and Claude Sonnet 5.6 (Anthropic), multi-agent run in Claude Code"
+    - "Joaquim Ortega-Cerdà (direction)"
+  responsible_maintainers:
+    - "Joaquim Ortega-Cerdà"
+  license: "Apache-2.0"
+
+repository:
+  role: "substantive-development"
+
+sources:
+  - title: "The constant of interpolation"
+    authors: ["Artur Nicolau", "Joaquim Ortega-Cerdà", "Kristian Seip"]
+    id: "Pacific J. Math. 213 (2004), no. 2, 389–398; MR2036925; doi:10.2140/pjm.2004.213.389"
+    type: "article"
+    location: "the whole paper"
+    relationship: "formalizes"
+    note: >-
+      The printed version is authoritative. All its theorems and final constants are correct; the
+      slips and gaps found are in NOTEBOOK.md.
+    author_endorsement: "participated"
+
+related_formalizations:
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+    note: >-
+      Lake dependency (commit b1f62893): Montel's theorem, Harnack's inequality, harmonic conjugates,
+      Poisson integrals of positive harmonic functions, boundary values, outer functions and Hardy
+      spaces in the upper half-plane.
+
+classification:
+  arxiv: ["math.CV"]
+  msc2020: ["30E05", "30H05", "30H10"]
+
+status:
+  scope: >-
+    Everything the paper proves, without literature hypotheses, together with Carleson's theorem,
+    which the paper quotes, and the sharpness of the chain (3), which it states without proof. Not
+    formalized: Pick's matrix form of M(Z) (not used by the paper), P. Beurling's theorem and the
+    original statement of Jones (quoted), the full duality formula for M(Z) (only c_H ≤ M), and the
+    equivalence between harmonic majorants of |g| and the H¹ condition on g. About 3830 lines in
+    InterpolationConstant/ (11 files); no sorry, axiom or native_decide; no linter warning with the
+    Mathlib standard set; 16 main theorems checked by lake comparator.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "CI.exists_interpolation_of_interpConst_ne_top"
+      file: "InterpolationConstant/Constant.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CI.interpConst_lt_top_iff"
+      file: "InterpolationConstant/Constant.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CI.jones_formula"
+      file: "InterpolationConstant/Jones.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CI.interpConst_le_exp_mul_jonesConstOf"
+      file: "InterpolationConstant/Jones.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CI.theorem1"
+      file: "InterpolationConstant/Sharpness.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CI.theorem2"
+      file: "InterpolationConstant/Sharpness.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CI.chain"
+      file: "InterpolationConstant/Chain.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CI.chain_sharp"
+      file: "InterpolationConstant/Chain.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CI.interpConst_le_log"
+      file: "InterpolationConstant/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CI.isInterpolating_iff_carlesonDelta_pos"
+      file: "InterpolationConstant/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CI.sinh_le_interpConst_geomSeq"
+      file: "InterpolationConstant/Example.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CI.tendsto_blaschkeAt_geomSeq"
+      file: "InterpolationConstant/Sharpness.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CI.tendsto_interpConst_geomSeq"
+      file: "InterpolationConstant/Sharpness.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CI.tendsto_jonesConst_geomSeq"
+      file: "InterpolationConstant/Sharpness.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CI.tendsto_havinJonesConst_geomSeq"
+      file: "InterpolationConstant/Sharpness.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CI.isLeast_extremal_problem"
+      file: "InterpolationConstant/Sharpness.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-6"]
+      framework: "Claude Code"
+      tool_setup: >-
+        One coordinator session: design, definitions, statements, a proof document per module, merging,
+        the corrected paper. Two independent referee agents: scaffold (rv1, rv2) and audit of the paper
+        (rv0). Each agent worked in its own git worktree with a memory-capped build wrapper; a script
+        checked at every merge that no frozen statement changed. A further agent did the quality pass
+        (blueprint/QUALITY_PASS.md).
+      cost:
+        wall_time: "about 2 hours (21–22 December 2026)"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only; Lean builds on one Linux workstation"
+      prompting_notes: >-
+        Guides for implementers and reviewers (blueprint/GUIDE_*.md); statements frozen after review.
+    - method: "agent"
+      models: ["claude-sonnet-5-6"]
+      framework: "Claude Code"
+      tool_setup: "Implementers: proofs of the reviewed scaffold from the module documents."
+      cost:
+        wall_time: "included above"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only"
+  spend_usd: "subscription-based usage"
+
+fidelity:
+  divergences: >-
+    Sequences are injective families indexed by a countable type. M(Z) and the characteristics take
+    values in [0,∞]; |B_j(z_j)| is the product of pseudohyperbolic distances, 0 if the Blaschke
+    condition fails (N-12). Admissible g are defined by the existence of the least harmonic majorant
+    of |g|, the property used, not by (z+i)⁻²g ∈ H¹. The assumption that U_k is harmonic is dropped: it
+    follows from c_J(Z,g) < ∞ (N-03). In jones_formula, B_j and G_j are characterized by |B_j| and Re G_j, which
+    determine them up to constants that cancel in the formula. The extremal problem is stated with
+    ∫_1^∞ u(iy) dy/y, equal to π⁻¹ ∫ |g(t)| arctan(t)/t dt for the majorant u of |g|. The asymptotics (5) and
+    the comparison of B with F are replaced by exact inequalities (N-07).
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Independent Claude Opus 5.6 referee agents (reviews/rv0–rv2)"
+    - "Joaquim Ortega-Cerdà (author of the source; direction)"
+  notes: >-
+    The definitions, all statements and the proof documents were reviewed before implementation, with
+    Lean tests and numerics; the paper was audited separately. The main statements are checked by lake
+    comparator against the self-contained CIChallenge.lean.
+
+alignment:
+  namespace: "CI"
+  note: "Definitions: InterpolationConstant/Defs.lean. Correspondence with the paper: README.md."
+
+acknowledgements: >-
+  Mathlib; Tau Ceti (TauCetiProject); leanprover/comparator; the formalization.yaml schema of the
+  mathlib-initiative.

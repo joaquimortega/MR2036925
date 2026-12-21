@@ -44,7 +44,10 @@ A corrected version of the paper is [`fixed/constant_of_interpolation_fixed.pdf`
 
 ## Status
 
-@@STATUS@@
+**No `sorry`, and no hypotheses from the literature.** The main theorems depend only on `propext`, `Classical.choice` and `Quot.sound`. The 16 theorems of
+[`comparator/statements.lean`](comparator/statements.lean) are accepted by [comparator](https://github.com/leanprover/comparator) against the self-contained file
+[`CIChallenge.lean`](CIChallenge.lean) (see [`comparator/README.md`](comparator/README.md)). The library (3830 lines, 11 files) builds without warnings with the Mathlib standard linter set, and
+`#lint` reports no error; see [`blueprint/QUALITY_PASS.md`](blueprint/QUALITY_PASS.md) for the quality pass.
 
 ## Building
 

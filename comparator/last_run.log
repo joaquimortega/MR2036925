@@ -1,0 +1,25 @@
+Resolving dependencies
+Building CIChallenge
+⚠ [18399/18401] Replayed CIChallenge
+warning: CIChallenge.lean:144:8: declaration uses `sorry`
+warning: CIChallenge.lean:155:8: declaration uses `sorry`
+warning: CIChallenge.lean:171:8: declaration uses `sorry`
+warning: CIChallenge.lean:192:8: declaration uses `sorry`
+warning: CIChallenge.lean:202:8: declaration uses `sorry`
+warning: CIChallenge.lean:208:8: declaration uses `sorry`
+warning: CIChallenge.lean:216:8: declaration uses `sorry`
+warning: CIChallenge.lean:227:8: declaration uses `sorry`
+warning: CIChallenge.lean:241:8: declaration uses `sorry`
+warning: CIChallenge.lean:254:8: declaration uses `sorry`
+warning: CIChallenge.lean:262:8: declaration uses `sorry`
+warning: CIChallenge.lean:266:8: declaration uses `sorry`
+warning: CIChallenge.lean:271:8: declaration uses `sorry`
+warning: CIChallenge.lean:276:8: declaration uses `sorry`
+warning: CIChallenge.lean:281:8: declaration uses `sorry`
+warning: CIChallenge.lean:287:8: declaration uses `sorry`
+Build completed successfully (18401 jobs).
+Building CISolution
+Build completed successfully (21040 jobs).
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!
